@@ -679,7 +679,7 @@ export const api = {
     }),
   mappe: (mappe) => exklusiv(() => mappeInnen(mappe)),
   loeschen: () => exklusiv(() => loescheAlles()),
-  farbpass: (mappe) => exklusiv(() => farbpassInnen(mappe)),
+  farbpass: (mappe) => exklusiv(async () => ({ mappe: await farbpassInnen(mappe) })),
   aufnahmeEntfernen: (mappe, aufnahmeId) =>
     exklusiv(async () => {
       const entwurf = await oeffne(mappe);
