@@ -38,7 +38,7 @@ npx wrangler secret put R2_SECRET_ACCESS_KEY
 npx wrangler deploy
 ```
 
-`POST /create-upload-urls` returns a job id and PUT URLs that expire after 10 minutes. The signed `Content-Length` is the size the browser must send. `POST /create-download-urls` does the same for `results/<job_id>/`. Both are rate-limited and only answer `https://eskyna.de`.
+`POST /create-upload-urls` returns a job id and PUT URLs that expire after 10 minutes. The signed header is `Content-Type`. `POST /create-download-urls` does the same for `results/<job_id>/`. Both are rate-limited and only answer `https://eskyna.de`.
 
 Photos are uploaded unchanged as JPEG, PNG, or WebP, at most 25 MB, so the original metadata stays in the file. Short videos and the Lichtfoto zip are accepted as well, because the PWA records them.
 

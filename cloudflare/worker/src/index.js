@@ -74,7 +74,8 @@ async function signiere(env, key, methode, headers) {
   const url = objektUrl(env, key);
   url.searchParams.set("X-Amz-Expires", String(GUELTIG_SEKUNDEN));
   const signed = await r2(env).sign(new Request(url, { method: methode, headers }), {
-    // PUT signs Content-Type and Content-Length so the browser must send that exact size.
+    // PUT signs Content-Type. Content-Length stays unsigned: the browser omits it on the
+    // CORS preflight, and R2 then rejects that check with 403 and no Allow-Origin header.
     aws: { signQuery: true, allHeaders: methode === "PUT" },
   });
   return signed.url;
@@ -124,10 +125,7 @@ async function uploadUrls(body, env) {
       return { status: 400, daten: { meldung: "Eine Aufnahme hat ein Format oder eine Größe, die EStyle nicht annimmt." } };
     }
     const key = `inputs/${jobId}/${String(index + 1).padStart(2, "0")}.${ENDUNG.get(typ)}`;
-    const url = await signiere(env, key, "PUT", {
-      "content-type": typ,
-      "content-length": String(size),
-    });
+    const url = await signiere(env, key, "PUT", { "content-type": typ });
     uploads.push({ name: key.split("/").pop(), key, url, content_type: typ, size });
   }
   return { status: 200, daten: { job_id: jobId, uploads } };
