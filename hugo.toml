@@ -1,0 +1,12 @@
+# GitHub Pages project site. The organization domain eskyna.de serves this
+# repository at https://eskyna.de/app/. Do not add a CNAME file here: that would
+# attach the domain to this project at the domain root.
+baseURL = "https://eskyna.de/app/"
+languageCode = "de-de"
+title = "EStyle Farbpass"
+enableRobotsTXT = true
+cleanDestinationDir = true
+disableKinds = ["taxonomy", "term", "RSS"]
+
+[security.funcs]
+  getenv = ["^HUGO_", "^CI$", "^ESTYLE_"]

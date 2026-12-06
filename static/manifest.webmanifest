@@ -1,0 +1,20 @@
+{
+  "name": "EStyle Farbpass",
+  "short_name": "EStyle",
+  "description": "Die individuellste Farbberatung: Farberkennung, Foto und Auswertung. Dein persönlicher Farbpass von ESKYNA.",
+  "id": "/app/",
+  "lang": "de",
+  "dir": "ltr",
+  "start_url": "/app/",
+  "scope": "/app/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#2c1e16",
+  "background_color": "#f9f6f0",
+  "categories": ["lifestyle", "beauty"],
+  "icons": [
+    { "src": "/app/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/app/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/app/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

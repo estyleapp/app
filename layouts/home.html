@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#2c1e16">
+    <meta name="color-scheme" content="light">
+    <meta name="description" content="EStyle. Die individuellste Farbberatung: Farberkennung, Foto und Auswertung. Dein persönlicher Farbpass von ESKYNA.">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="EStyle">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>EStyle Farbpass</title>
+    <link rel="canonical" href="{{ .Permalink }}">
+    <link rel="manifest" href="{{ "manifest.webmanifest" | relURL }}">
+    <link rel="icon" href="{{ "icons/icon-192.png" | relURL }}" type="image/png">
+    <link rel="apple-touch-icon" href="{{ "icons/apple-touch-icon.png" | relURL }}">
+    <link rel="stylesheet" href="{{ "app.css" | relURL }}">
+    <script>
+      window.__ESTYLE__ = {
+        supabaseUrl: {{ getenv "ESTYLE_SUPABASE_URL" | jsonify | safeJS }},
+        supabaseAnonKey: {{ getenv "ESTYLE_SUPABASE_ANON_KEY" | jsonify | safeJS }},
+        workerUrl: {{ getenv "ESTYLE_WORKER_URL" | jsonify | safeJS }}
+      };
+    </script>
+    <script type="module" src="{{ "js/app.js" | relURL }}"></script>
+  </head>
+  <body>
+    <a class="sprung" href="#inhalt">Zum Inhalt springen</a>
+
+    <header class="kopf dunkel">
+      <div class="kopf-innen">
+        <a class="marke" href="{{ .RelPermalink }}" aria-label="EStyle, zur Startseite">
+          <img src="{{ "icons/kleeblatt.png" | relURL }}" alt="" width="36" height="36">
+          <span class="marke-name">EStyle</span>
+          <span class="marke-zusatz">by ESKYNA</span>
+        </a>
+        <button type="button" class="haupt-hell klein" id="installieren" data-installieren hidden>App installieren</button>
+      </div>
+    </header>
+
+    <p class="offline-hinweis" id="offline" role="status" hidden></p>
+
+    <main id="inhalt" tabindex="-1">
+      <section class="ansicht start" id="start" aria-labelledby="start-titel">
+        <div class="start-held dunkel">
+          <div class="kleeblatt start-marke" aria-hidden="true"></div>
+          <p class="kicker">ESKYNA · EStyle</p>
+          <h1 id="start-titel" tabindex="-1">Dein Farbpass.
+            <span class="held-zeile">Die individuellste Lösung.</span>
+          </h1>
+          <p class="triade">Farberkennung, Foto und Auswertung</p>
+          <p class="einleitung leise">
+            EStyle erkennt deine Farben, nimmt sie mit Licht aus deinem Display auf und wertet sie
+            für Kleidung, Make-up, Haare und Schmuck aus.
+          </p>
+          <p class="start-hinweis" id="start-hinweis" role="status" hidden></p>
+          <button type="button" class="haupt-hell gross" id="beginnen">Farbpass beginnen</button>
+        </div>
+
+        <section class="versprechen dunkel" aria-labelledby="loesung-titel">
+          <p class="kicker">Warum EStyle</p>
+          <h2 id="loesung-titel">Dein Farbpass entsteht aus deinen Farben.</h2>
+          <p class="leise versprechen-lead">Er ordnet dich keiner Jahreszeit zu.</p>
+          <ol class="saeulen">
+            <li>
+              <h3>Farberkennung</h3>
+              <p class="claim">Farberkennung auf dem Stand der Forschung.</p>
+              <p class="saeule-text">Haut, Augen, Lippen und Haare misst EStyle einzeln als Farbspektrum.</p>
+            </li>
+            <li>
+              <h3>Foto</h3>
+              <p class="claim">Das EStyle Lichtfoto holt mehr aus deinem Handy heraus.</p>
+              <p class="saeule-text">Das Display wird zum Licht, die Kamera misst deine Haut. Wenn dein Handy es erlaubt, hält EStyle Weißabgleich und Belichtung fest.</p>
+            </li>
+            <li>
+              <h3>Auswertung</h3>
+              <p class="claim">Du erfährst, warum eine Farbe passt.</p>
+              <p class="saeule-text">Die Auswertung erklärt den Grund, damit du ihn nachvollziehen kannst. Zum Beispiel, warum dir Blau stehen kann und Grün nicht.</p>
+            </li>
+          </ol>
+        </section>
+
+        <div class="weg">
+          <p class="kicker">Dein Weg</p>
+          <h2 id="weg-titel">So kommst du zu deinem Farbpass.</h2>
+        </div>
+        <ol class="schritte" aria-labelledby="weg-titel">
+          <li><strong>Aufnehmen</strong><span>Fotografiere bei Tageslicht, nimm ein kurzes Video auf oder nutze das EStyle Lichtfoto.</span></li>
+          <li><strong>Erkennen</strong><span>EStyle schaut sich Haut, Augen, Haare und Lippen auf jeder Aufnahme einzeln an.</span></li>
+          <li><strong>Ansehen</strong><span>Deine Farben für Kleidung, Make-up, Haare und Schmuck, zum Blättern und als Film.</span></li>
+        </ol>
+      </section>
+
+      <section class="ansicht einwilligung" id="einwilligung" aria-labelledby="einwilligung-titel" hidden>
+        <form class="karte" id="einwilligung-formular" novalidate>
+          <p class="kicker">Bevor es losgeht</p>
+          <h1 id="einwilligung-titel" tabindex="-1">Deine Einwilligung</h1>
+          <div class="einwilligung-text" id="einwilligung-text"></div>
+          <label class="feld-titel" for="name">Dein Vorname <span class="leise">ist freiwillig und erscheint auf deinem Farbpass</span></label>
+          <input class="feld" id="name" name="name" type="text" maxlength="40" autocomplete="given-name" autocapitalize="words" spellcheck="false">
+          <div class="zustimmung">
+            <input id="zustimmung" type="checkbox">
+            <label for="zustimmung">Ich willige ein, dass EStyle meine Aufnahmen wie beschrieben speichert und analysiert.</label>
+          </div>
+          <p class="fehler-text" id="einwilligung-fehler" role="alert" hidden></p>
+          <div class="aktionen">
+            <button type="button" class="knopf" id="abbrechen">Zurück</button>
+            <button type="submit" class="haupt" id="anlegen" disabled>Mappe anlegen</button>
+          </div>
+        </form>
+      </section>
+
+      <div class="app" id="mappe" hidden>
+        <header class="app-leiste">
+          <p class="kicker" id="app-kicker">Deine Farbpass-Mappe</p>
+          <h1 id="mappe-titel" tabindex="-1">Farbpass</h1>
+        </header>
+
+        <section class="tab-bereich" id="bereich-farbpass" role="tabpanel" aria-labelledby="tab-farbpass">
+          <section class="karte stand" id="stand" aria-labelledby="stand-text">
+            <div class="kleeblatt warte" id="warteanimation" aria-hidden="true" hidden></div>
+            <p class="stand-text" id="stand-text" role="status"></p>
+            <p class="leise" id="stand-zusatz" hidden>Das dauert meist wenige Minuten.</p>
+            <div class="benachrichtigung" id="benachrichtigung" hidden>
+              <label class="feld-titel" for="email">E-Mail <span class="leise">freiwillig, nur für eine Nachricht, wenn dein Farbpass fertig ist</span></label>
+              <input class="feld" id="email" name="email" type="email" maxlength="200" autocomplete="email" inputmode="email" spellcheck="false">
+            </div>
+            <button type="button" class="haupt gross" id="farbpass-knopf">Farbpass erstellen</button>
+          </section>
+
+          <section class="karte retake" id="retake" aria-labelledby="retake-titel" hidden>
+            <p class="kicker">EStyle Quality Gate</p>
+            <h2 id="retake-titel">Neue Aufnahmen nötig</h2>
+            <p>Für einen verlässlichen Farbpass braucht EStyle andere Aufnahmen. Diese Gründe hat die Analyse genannt:</p>
+            <ul class="retake-liste" id="retake-liste"></ul>
+            <button type="button" class="knopf" id="retake-aufnahmen">Zu deinen Aufnahmen</button>
+          </section>
+
+          <div class="ergebnis" id="ergebnis" hidden>
+            <section class="enthuellung dunkel" aria-labelledby="farbwelt">
+              <div class="held-bild" id="held-bild" aria-hidden="true"></div>
+              <div class="held-inhalt">
+                <div class="gate-marke" id="qualitaet">
+                  <p class="kicker">Quality Gate</p>
+                  <div class="gate-segmente" id="gate-segmente" aria-hidden="true"></div>
+                  <p class="gate-titel" id="gate-titel"></p>
+                </div>
+                <p class="kicker held-kicker" id="held-kicker">Dein Farbpass</p>
+                <h2 class="farbwelt" id="farbwelt" tabindex="-1"></h2>
+                <p class="wirkung" id="wirkung"></p>
+                <div class="farbreihe" id="farbreihe" aria-hidden="true"></div>
+                <p class="leise" id="veraltet" hidden>Deine Aufnahmen haben sich seitdem geändert.</p>
+                <button type="button" class="haupt-hell" id="zu-farben">Alle Farben ansehen</button>
+                <div class="held-scan">
+                  <p class="leise">Bildschirme zeigen dieselbe Farbe verschieden.</p>
+                  <button type="button" class="scan-link" id="held-scan">Farbe scannen</button>
+                </div>
+              </div>
+            </section>
+
+            <section class="karte nachlegen" id="nachlegen" aria-labelledby="nachlegen-titel" hidden>
+              <p class="kicker">Noch eine Aufnahme</p>
+              <h2 id="nachlegen-titel">Mehr Licht, ein robusterer Farbpass.</h2>
+              <p>Licht und Winkel wechseln von Aufnahme zu Aufnahme. Deshalb wird dein Farbpass robuster, wenn du weitere Fotos hinzufügst. Dafür eignet sich das EStyle Lichtfoto besonders: Dein Display wird kurz zum Licht, und EStyle misst deine Haut unabhängiger vom Raumlicht.</p>
+              <div class="aktionen">
+                <button type="button" class="haupt" id="nachlegen-profi">EStyle Lichtfoto aufnehmen</button>
+                <button type="button" class="knopf" id="nachlegen-fotos">Fotos hinzufügen</button>
+              </div>
+            </section>
+
+            <section class="karte gate-karte" aria-labelledby="gate-karte-titel">
+              <p class="kicker">EStyle Quality Gate</p>
+              <h2 id="gate-karte-titel">EStyle rät nicht.</h2>
+              <p class="leise">Aus ungeeigneten Bilddaten wäre jedes Ergebnis geraten. EStyle nennt nur, was sich sicher messen lässt.</p>
+              <ul class="gate-liste" id="gate-liste"></ul>
+              <div class="gate-schritt" id="gate-schritt">
+                <p class="kicker">Nächster Schritt</p>
+                <p id="gate-handlung"></p>
+              </div>
+            </section>
+
+            <section class="karte" aria-labelledby="dna-titel">
+              <p class="kicker">Deine Farbsignatur</p>
+              <h2 id="dna-titel">Wo deine Farben liegen.</h2>
+              <ul class="signatur" id="achsen"></ul>
+            </section>
+
+            <section class="karte" aria-labelledby="zonen-titel">
+              <p class="kicker" id="zonen-kicker">Gemessen, nicht geraten</p>
+              <h2 id="zonen-titel">Deine Farben.</h2>
+              <p class="leise">Haut, Augen, Lippen und Haare, jede Fläche als Farbspektrum aus allen gemessenen Tönen.</p>
+              <ul class="zonen" id="zonen"></ul>
+            </section>
+
+            <section class="karte vertrauen" aria-labelledby="vertrauen-titel" id="vertrauen">
+              <p class="kicker">Warum EStyle</p>
+              <h2 id="vertrauen-titel"></h2>
+              <p class="leise" id="vertrauen-text"></p>
+              <ul class="jahreszeiten" id="jahreszeiten" aria-label="Die Schablone: vier Jahreszeiten"></ul>
+              <ol class="gruende" id="vertrauen-punkte"></ol>
+            </section>
+
+            <section class="karte" aria-labelledby="warum-titel">
+              <p class="kicker">Deine Farblogik</p>
+              <h2 id="warum-titel">Was das für dich heißt.</h2>
+              <p class="warum-text" id="warum-text"></p>
+            </section>
+          </div>
+        </section>
+
+        <section class="tab-bereich" id="bereich-farben" role="tabpanel" aria-labelledby="tab-farben" hidden>
+          <p class="leer-zustand" id="farben-leer">Sobald dein Farbpass fertig ist, findest du hier deine Farben. Du kannst sie antippen und siehst Abstufungen und Kombinationen.</p>
+          <div id="farben-inhalt" hidden>
+            <section class="scan-karte dunkel" aria-labelledby="scan-titel">
+              <p class="kicker">Am echten Stoff</p>
+              <h2 id="scan-titel">Prüfe die Farbe, nicht den Bildschirm.</h2>
+              <p id="scan-info">Bildschirme zeigen dieselbe Farbe verschieden. Halte die Kamera auf ein Kleidungsstück. So prüfst du am Stoff, ob sie wirklich zu deinen Farben passt.</p>
+              <button type="button" class="scan-knopf" id="scan-starten" aria-describedby="scan-info">
+                <svg class="piktogramm" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.2 4.7H6.2A1.6 1.6 0 0 0 4.6 6.3v2M15.8 4.7h2a1.6 1.6 0 0 1 1.6 1.6v2M19.4 15.7v2a1.6 1.6 0 0 1-1.6 1.6h-2M8.2 19.3H6.2a1.6 1.6 0 0 1-1.6-1.6v-2"/><circle cx="12" cy="12" r="2.15"/></svg>
+                <span>Farbe scannen</span>
+              </button>
+            </section>
+            <div class="segment" role="group" aria-label="Farbgruppe" id="farbgruppen">
+              <button type="button" aria-pressed="true" data-gruppe="kraft">Kraftfarben</button>
+              <button type="button" aria-pressed="false" data-gruppe="alltag">Alltag</button>
+              <button type="button" aria-pressed="false" data-gruppe="vorsicht">Vorsicht</button>
+            </div>
+            <p class="leise gruppen-text" id="gruppen-text"></p>
+            <ul class="farbraster" id="farbraster"></ul>
+            <section class="karte anprobe" id="anprobe" aria-labelledby="anprobe-titel" hidden>
+              <p class="kicker">Am Gesicht verglichen</p>
+              <h2 id="anprobe-titel">So wirken sie an dir.</h2>
+              <p class="leise" id="anprobe-text"></p>
+              <ul class="anprobe-reihe" id="anprobe-reihe"></ul>
+              <p class="leise klein-text" id="anprobe-hinweis"></p>
+            </section>
+            <section class="karte vorsicht" id="vorsicht" aria-labelledby="vorsicht-titel" hidden>
+              <p class="kicker">Deine No-Go-Farben</p>
+              <h2 id="vorsicht-titel"></h2>
+              <p class="leise" id="vorsicht-text"></p>
+              <ul class="tausch-liste" id="tausch-liste"></ul>
+              <ul class="punkte-liste" id="vorsicht-punkte"></ul>
+            </section>
+          </div>
+        </section>
+
+        <section class="tab-bereich" id="bereich-styling" role="tabpanel" aria-labelledby="tab-styling" hidden>
+          <p class="leer-zustand" id="styling-leer">Sobald dein Farbpass fertig ist, findest du hier Make-up, Haarfarben, Schmuck und Kombinationen.</p>
+          <div id="styling-inhalt" hidden>
+            <section class="karte" id="makeup-karte" aria-labelledby="makeup-titel">
+              <p class="kicker">Dein Make-up</p>
+              <h2 id="makeup-titel">Drei Looks aus deinen Farben.</h2>
+              <div class="segment" role="group" aria-label="Make-up-Look" id="looks"></div>
+              <div class="look-bilder" id="look-bilder">
+                <figure class="look-haupt">
+                  <div class="bildrahmen" id="look-bild"></div>
+                </figure>
+                <figure class="look-ohne">
+                  <div class="bildrahmen" id="look-ohne"></div>
+                  <figcaption>Ohne Make-up</figcaption>
+                </figure>
+              </div>
+              <p class="look-stufe" id="look-stufe"></p>
+              <p class="leise" id="look-text"></p>
+              <ul class="pillen" id="look-teile"></ul>
+              <p class="leise klein-text" id="makeup-hinweis"></p>
+            </section>
+            <section class="karte" id="haare-karte" aria-labelledby="haare-titel">
+              <p class="kicker">Deine Haarfarben</p>
+              <h2 id="haare-titel">Farben für dein Haar.</h2>
+              <div class="segment" role="group" aria-label="Haarfarben-Weg" id="haar-wege"></div>
+              <p class="leise" id="haar-weg-text" hidden>Deine Temperatur ist noch offen und entscheidet, welche Seite zu dir passt.</p>
+              <ul class="haar-karten" id="haare"></ul>
+              <p class="leise klein-text" id="haare-hinweis"></p>
+            </section>
+            <section class="karte" id="schmuck-karte" aria-labelledby="schmuck-richtung">
+              <p class="kicker">Dein Schmuck</p>
+              <h2 id="schmuck-richtung"></h2>
+              <p class="leise" id="schmuck-text"></p>
+              <ul class="metalle" id="schmuck"></ul>
+            </section>
+            <section class="karte" id="kombinieren-karte" aria-labelledby="kombinieren-titel">
+              <p class="kicker">Kombinieren</p>
+              <h2 id="kombinieren-titel">So spielen deine Farben zusammen.</h2>
+              <ul class="kombis" id="kombinieren"></ul>
+            </section>
+          </div>
+        </section>
+
+        <section class="tab-bereich" id="bereich-aufnahmen" role="tabpanel" aria-labelledby="tab-aufnahmen" hidden>
+          <section class="karte" aria-labelledby="aufnahmen-titel">
+            <p class="kicker">Deine Mappe</p>
+            <div class="zeile">
+              <h2 id="aufnahmen-titel">Deine Aufnahmen</h2>
+              <p class="anzahl leise" id="anzahl"></p>
+            </div>
+            <ul class="aufnahmen" id="aufnahmen"></ul>
+            <p class="leise klein-text aufnahmen-hinweis" id="aufnahmen-hinweis" hidden>EStyle gewichtet jede Aufnahme nach Farbstich, Perspektive, Messsicherheit von Haut, Augen, Lippen und Haaren und Übereinstimmung mit deinen anderen Aufnahmen.</p>
+            <div class="profi-angebot">
+              <div>
+                <p class="kicker">EStyle Lichtfoto</p>
+                <p class="profi-angebot-text">Dein Display wird kurz zum Licht, damit EStyle deine Haut auch unabhängig vom Raumlicht messen kann.</p>
+              </div>
+              <button type="button" class="haupt" id="profi-knopf"><svg class="piktogramm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.6"/><ellipse cx="12" cy="12.2" rx="2.55" ry="3.45"/></svg>EStyle Lichtfoto aufnehmen</button>
+            </div>
+            <div class="ablagezone" id="ablagezone">
+              <input class="unsichtbar" id="dateiwahl" type="file" multiple accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm,application/zip,.zip">
+              <label class="knopf" for="dateiwahl"><svg class="piktogramm" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.4" y="5.1" width="15.2" height="13.6" rx="2.2"/><circle cx="8.8" cy="9.5" r="1.15"/><path d="M19.2 14.7 15.3 11.5 8.6 16.9"/></svg>Fotos oder Videos wählen</label>
+              <input class="unsichtbar" id="kamera" type="file" accept="image/jpeg,image/png,image/webp" capture="user">
+              <label class="knopf" for="kamera"><svg class="piktogramm" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 8.5 9.6 6.8h4.8l1.1 1.7"/><rect x="4.4" y="8.5" width="15.2" height="10.2" rx="2.3"/><circle cx="12" cy="13.5" r="2.25"/></svg>Foto aufnehmen</label>
+              <p class="leise ablage-text" id="ablage-text">oder Dateien hierher ziehen · Fotos bis 25 MB, Videos bis 60 Sekunden</p>
+            </div>
+            <ul class="meldungen" id="meldungen" aria-live="polite"></ul>
+          </section>
+          <div id="guide-platz"></div>
+          <div class="benachrichtigung" id="benachrichtigung-aufnahmen" hidden>
+            <label class="feld-titel" for="email-aufnahmen">E-Mail <span class="leise">freiwillig, nur für eine Nachricht, wenn dein Farbpass fertig ist</span></label>
+            <input class="feld" id="email-aufnahmen" name="email" type="email" maxlength="200" autocomplete="email" inputmode="email" spellcheck="false">
+          </div>
+          <button type="button" class="haupt gross breit" id="zum-farbpass">Farbpass erstellen</button>
+        </section>
+
+        <section class="tab-bereich" id="bereich-mehr" role="tabpanel" aria-labelledby="tab-mehr" hidden>
+          <p class="leer-zustand" id="mehr-leer">Sobald dein Farbpass fertig ist, findest du hier dein Karussell, deinen Film und alles zum Teilen.</p>
+          <div id="mehr-inhalt" hidden>
+            <section class="karte karussell-karte" aria-labelledby="karussell-titel">
+              <p class="kicker">Dein Karussell</p>
+              <div class="zeile">
+                <h2 id="karussell-titel">Zum Blättern</h2>
+                <p class="leise" id="folien-anzahl"></p>
+              </div>
+              <div class="karussell" id="karussell" tabindex="0" aria-label="Folien deines Farbpasses"></div>
+              <div class="blaettern">
+                <button type="button" class="knopf rund" id="vorige-folie" aria-label="Vorige Folie">‹</button>
+                <button type="button" class="knopf rund" id="folgende-folie" aria-label="Folgende Folie">›</button>
+              </div>
+            </section>
+
+            <section class="karte" aria-labelledby="film-titel">
+              <p class="kicker">Dein Film</p>
+              <h2 id="film-titel">Dein Farbpass als Film</h2>
+              <div class="film">
+                <video id="film" controls playsinline preload="none" hidden></video>
+                <button type="button" class="haupt" id="film-laden">Film ansehen</button>
+              </div>
+            </section>
+
+            <section class="karte" aria-labelledby="teilen-titel">
+              <p class="kicker">Mitnehmen</p>
+              <h2 id="teilen-titel">Teilen und speichern</h2>
+              <ul class="liste">
+                <li class="nur-knopf"><button type="button" class="zeile-knopf" id="teilen-film">Film teilen</button></li>
+                <li class="nur-knopf"><button type="button" class="zeile-knopf" id="teilen-folie">Aktuelle Folie teilen</button></li>
+              </ul>
+            </section>
+          </div>
+
+          <section class="karte" aria-labelledby="app-titel">
+            <p class="kicker">EStyle</p>
+            <h2 id="app-titel">App</h2>
+            <ul class="liste">
+              <li class="nur-knopf"><button type="button" class="zeile-knopf" id="installieren-mehr" data-installieren hidden>Auf dem Startbildschirm installieren</button></li>
+            </ul>
+            <details class="aufklapper">
+              <summary>Deine Einwilligung ansehen</summary>
+              <div class="einwilligung-text" id="einwilligung-kopie"></div>
+            </details>
+          </section>
+
+          <section class="karte datenschutz" aria-labelledby="daten-titel">
+            <p class="kicker">Datenschutz</p>
+            <h2 id="daten-titel">Deine Daten</h2>
+            <p class="leise">
+              Deine Aufnahmen liegen nur so lange im Online-Speicher, bis dein Farbpass erstellt ist.
+              Das fertige Paket wird dort nach 14 Tagen automatisch gelöscht. Auf diesem Gerät bleibt
+              dein Farbpass gespeichert, bis du ihn löschst. Den Zugang dazu kennt nur dieses Gerät.
+              EStyle bewertet keine Schönheit, Herkunft, Gesundheit oder Persönlichkeit.
+            </p>
+            <button type="button" class="gefahr" id="neu-starten">Komplett neu starten</button>
+            <p class="leise klein-text">Löscht auf diesem Gerät deine Aufnahmen und deinen Farbpass. Danach beginnst du von vorn.</p>
+          </section>
+        </section>
+
+        <nav class="tableiste" role="tablist" aria-label="Bereiche">
+          <button type="button" class="tab" role="tab" id="tab-farbpass" aria-controls="bereich-farbpass" aria-selected="true" data-tab="farbpass">
+            <svg class="piktogramm" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.4" y="3.4" width="11.2" height="17.2" rx="2.1"/><path class="voll" d="M12 8.05 13.05 9.1 12 10.15 10.95 9.1z"/><path d="M9.3 15.2h5.4"/></svg>
+            <span>Farbpass</span>
+          </button>
+          <button type="button" class="tab" role="tab" id="tab-farben" aria-controls="bereich-farben" aria-selected="false" data-tab="farben" tabindex="-1">
+            <svg class="piktogramm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.2" cy="9.15" r="2.7"/><circle cx="15.8" cy="9.15" r="2.7"/><circle cx="12" cy="15.15" r="2.7"/></svg>
+            <span>Farben</span>
+          </button>
+          <button type="button" class="tab" role="tab" id="tab-styling" aria-controls="bereich-styling" aria-selected="false" data-tab="styling" tabindex="-1">
+            <svg class="piktogramm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.1c.4 2.7 1.6 3.9 4.3 4.3-2.7.4-3.9 1.6-4.3 4.3-.4-2.7-1.6-3.9-4.3-4.3 2.7-.4 3.9-1.6 4.3-4.3z"/><path class="voll" d="m17.55 15.7.9.9-.9.9-.9-.9z"/></svg>
+            <span>Styling</span>
+          </button>
+          <button type="button" class="tab" role="tab" id="tab-aufnahmen" aria-controls="bereich-aufnahmen" aria-selected="false" data-tab="aufnahmen" tabindex="-1">
+            <svg class="piktogramm" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 8.5 9.6 6.8h4.8l1.1 1.7"/><rect x="4.4" y="8.5" width="15.2" height="10.2" rx="2.3"/><circle cx="12" cy="13.5" r="2.25"/></svg>
+            <span>Aufnahmen</span>
+          </button>
+          <button type="button" class="tab" role="tab" id="tab-mehr" aria-controls="bereich-mehr" aria-selected="false" data-tab="mehr" tabindex="-1">
+            <svg class="piktogramm" viewBox="0 0 24 24" aria-hidden="true"><path class="voll" d="M6.5 10.85 7.65 12 6.5 13.15 5.35 12z"/><path class="voll" d="M12 10.85 13.15 12 12 13.15 10.85 12z"/><path class="voll" d="m17.5 10.85 1.15 1.15-1.15 1.15L16.35 12z"/></svg>
+            <span>Mehr</span>
+          </button>
+        </nav>
+      </div>
+
+      <section class="karte guide" id="foto-guide" aria-labelledby="guide-titel">
+        <p class="kicker">Foto-Guide</p>
+        <h2 id="guide-titel">So gelingen deine Aufnahmen</h2>
+        <p class="leise">Achte auf das Licht, dann stimmen die Farben besser.</p>
+        <ul class="guide-liste">
+          <li><strong>Tageslicht am Fenster</strong>, ohne direkte Sonne und ohne Kunstlicht.</li>
+          <li><strong>Ohne Make-up</strong> und ohne Filter oder Beauty-Modus.</li>
+          <li><strong>Haare sichtbar</strong>, mit Haaransatz, vor einem ruhigen hellen Hintergrund.</li>
+          <li><strong>Frontal auf Augenhöhe</strong>, das ganze Gesicht im Bild, ohne harte Schatten.</li>
+          <li><strong>Mehrere Aufnahmen</strong>, ein paar Fotos oder ein ruhiges Video von wenigen Sekunden.</li>
+        </ul>
+      </section>
+    </main>
+
+    <dialog class="blatt-dialog" id="farbblatt" aria-labelledby="blatt-titel">
+      <div class="blatt-griff" id="blatt-griff" aria-hidden="true"></div>
+      <div class="blatt-farbe" id="blatt-farbe" aria-hidden="true"></div>
+      <div class="blatt-inhalt">
+        <div class="zeile">
+          <h2 id="blatt-titel"></h2>
+        </div>
+        <p class="farbe-steht" id="blatt-steht" hidden></p>
+        <p class="blatt-einsatz" id="blatt-einsatz"></p>
+        <p class="leise" id="blatt-wirkung"></p>
+        <div id="blatt-anprobe" hidden>
+          <h3>An dir</h3>
+          <figure class="blatt-anprobe">
+            <div class="bildrahmen" id="blatt-anprobe-bild"></div>
+            <figcaption class="leise" id="blatt-farbsprache"></figcaption>
+          </figure>
+        </div>
+        <h3>Abstufungen</h3>
+        <ul class="abstufungen" id="blatt-stufen"></ul>
+        <h3>Kombiniere mit</h3>
+        <ul class="liste" id="blatt-kombinationen"></ul>
+        <p class="leise" id="blatt-grund"></p>
+        <button type="button" class="knopf breit" id="blatt-zu">Schließen</button>
+      </div>
+    </dialog>
+
+    <dialog class="scanner-dialog dunkel" id="scanner" aria-labelledby="scanner-titel">
+      <div class="scanner-bild">
+        <video id="scanner-video" playsinline muted autoplay></video>
+        <div class="scanner-ziel" aria-hidden="true"></div>
+        <button type="button" class="scanner-zu" id="scanner-zu" aria-label="Scanner schließen">×</button>
+      </div>
+      <div class="scanner-ergebnis" aria-live="polite">
+        <p class="kicker">Farb-Scanner</p>
+        <h2 id="scanner-titel">Richte den Kreis auf eine einfarbige Stelle.</h2>
+        <div class="scanner-vergleich">
+          <span class="punkt-farbe gross" id="scan-farbe" aria-hidden="true"></span>
+          <span class="punkt-farbe gross" id="scan-treffer" aria-hidden="true"></span>
+          <p class="scan-text" id="scan-text"></p>
+        </div>
+        <p class="leise klein-text" id="scan-hinweis"></p>
+        <div class="aktionen">
+          <button type="button" class="knopf" id="scan-halten">Festhalten</button>
+          <button type="button" class="haupt-hell" id="scan-fertig">Fertig</button>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog class="scanner-dialog dunkel profi-dialog" id="profi" aria-labelledby="profi-titel">
+      <div class="scanner-bild">
+        <video id="profi-video" playsinline muted autoplay></video>
+        <img class="profi-ergebnis" id="profi-ergebnis" alt="Dein EStyle Lichtfoto im Umgebungslicht" hidden>
+        <div class="profi-oval" id="profi-oval" aria-hidden="true"></div>
+        <p class="profi-licht" id="profi-licht" aria-live="polite">Licht wird geprüft …</p>
+        <p class="profi-countdown" id="profi-countdown" aria-hidden="true" hidden></p>
+        <button type="button" class="scanner-zu" id="profi-zu" aria-label="EStyle Lichtfoto schließen">×</button>
+      </div>
+      <div class="scanner-ergebnis" aria-live="polite">
+        <p class="kicker">EStyle Lichtfoto</p>
+        <h2 id="profi-titel">Dein Licht, gemessen.</h2>
+        <p class="profi-text" id="profi-text">Setze dein Gesicht ins Oval. Gleich wird dein Display kurz dunkel und hell. Bitte halte still und schau in die Kamera.</p>
+        <ol class="profi-tipps" id="profi-tipps">
+          <li><strong>Licht von vorn</strong>, zum Fenster, nicht im Gegenlicht</li>
+          <li><strong>Ganz natürlich</strong>, ohne Make-up, Filter und Beauty-Modus</li>
+          <li><strong>Handy nah</strong>, etwa 30–40 cm vor dem Gesicht</li>
+        </ol>
+        <div class="profi-studie" id="profi-studie">
+          <div class="profi-haken">
+            <input id="profi-studienmodus" type="checkbox">
+            <label for="profi-studienmodus">Studienmodus: zusätzlich rotes, grünes und blaues Licht (etwa 4,5 Sekunden)</label>
+          </div>
+          <div class="profi-warnung" id="profi-warnung" hidden>
+            <p><strong>Hinweis zur Lichtempfindlichkeit:</strong> Das Display leuchtet nacheinander weiß, rot, grün und blau, dazwischen jeweils kurz schwarz. Jede Farbe bleibt mindestens eine halbe Sekunde sichtbar, mit höchstens zwei Lichtwechseln pro Sekunde. Bei Lichtempfindlichkeit oder Epilepsie nutze den Studienmodus bitte nicht. Die Werte unter den Lichtfarben sind Studiendaten und verändern deinen Farbpass nicht.</p>
+            <div class="profi-haken">
+              <input id="profi-gelesen" type="checkbox">
+              <label for="profi-gelesen">Ich habe den Hinweis gelesen.</label>
+            </div>
+          </div>
+        </div>
+        <div class="aktionen">
+          <button type="button" class="knopf" id="profi-nochmal" hidden>Noch einmal</button>
+          <button type="button" class="haupt-hell" id="profi-start">Aufnahme starten</button>
+          <button type="button" class="haupt-hell" id="profi-nehmen" hidden>Übernehmen</button>
+        </div>
+      </div>
+      <div class="profi-blitz" id="profi-blitz" hidden></div>
+    </dialog>
+
+    <dialog class="frage" id="frage" aria-labelledby="frage-titel">
+      <form method="dialog">
+        <h2 id="frage-titel"></h2>
+        <p id="frage-text"></p>
+        <div class="aktionen">
+          <button type="submit" class="knopf" value="nein" id="frage-nein">Behalten</button>
+          <button type="submit" class="gefahr" value="ja" id="frage-ja">Löschen</button>
+        </div>
+      </form>
+    </dialog>
+
+    <p class="toast" id="toast" role="status" aria-live="polite" hidden></p>
+
+    <footer class="fuss">
+      <p>EStyle by ESKYNA · Die individuellste Farbberatung.</p>
+    </footer>
+  </body>
+</html>

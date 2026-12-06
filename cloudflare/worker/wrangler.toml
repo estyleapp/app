@@ -1,0 +1,16 @@
+name = "estyle-upload"
+main = "src/index.js"
+compatibility_date = "2025-04-01"
+
+[vars]
+ALLOWED_ORIGIN = "https://eskyna.de"
+BUCKET_NAME = "estyle-data"
+
+# namespace_id is an arbitrary stable id for this limiter, not a Cloudflare account id.
+[[ratelimits]]
+name = "UPLOAD_LIMIT"
+namespace_id = "1001"
+
+  [ratelimits.simple]
+  limit = 10
+  period = 60

@@ -1,0 +1,12 @@
+public/
+resources/
+.hugo_cache/
+.hugo_build.lock
+node_modules/
+.wrangler/
+.dev.vars
+.env
+__pycache__/
+*.pyc
+.DS_Store
+home-worker/

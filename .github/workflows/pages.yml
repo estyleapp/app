@@ -1,0 +1,46 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      ESTYLE_SUPABASE_URL: ${{ secrets.ESTYLE_SUPABASE_URL }}
+      ESTYLE_SUPABASE_ANON_KEY: ${{ secrets.ESTYLE_SUPABASE_ANON_KEY }}
+      ESTYLE_WORKER_URL: ${{ secrets.ESTYLE_WORKER_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: peaceiris/actions-hugo@v3
+        with:
+          hugo-version: "0.160.0"
+          extended: false
+      - uses: actions/configure-pages@v5
+      - name: Build with Hugo
+        run: hugo --gc --minify --baseURL "https://eskyna.de/app/"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./public
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
