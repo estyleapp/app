@@ -29,6 +29,8 @@ alter table public.color_jobs enable row level security;
 
 revoke all on table public.color_jobs from public, anon, authenticated;
 grant insert on table public.color_jobs to anon;
+-- service_role bypasses row level security, but still needs table privileges.
+grant select, update on table public.color_jobs to service_role;
 
 drop policy if exists color_jobs_anon_insert on public.color_jobs;
 create policy color_jobs_anon_insert

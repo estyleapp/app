@@ -56,10 +56,10 @@ On the machine that builds the color pass:
 cd home-worker
 python3 -m pip install -r requirements.txt
 set -a && source .env && set +a
-python3 queue.py
+python3 worker.py
 ```
 
-`.env.example` lists the variables. `ESTYLE_ANALYSE_CMD` is called as `<command> <input-dir> <output-dir>`. The input directory contains the uploaded files and a `meta.json` with the optional first name. The command exits 0 and writes `data.json` (or `pass.json`) plus the images and the video.
+`.env.example` lists the variables. Leave `ESTYLE_ANALYSE_CMD` empty to use `home-worker/estyle-karussell-0.2.0`. Once, from that folder, run `./installieren.sh` (Python 3.11 or newer; `ffmpeg` for the video). The queue then calls `analysiere.sh` with the input folder and an empty output folder. The input directory contains the uploaded files and a `meta.json` with the optional first name. The command exits 0 and writes `data.json` (or `pass.json`) plus the images and the video. A custom `ESTYLE_ANALYSE_CMD` is called the same way, `<command> <input-dir> <output-dir>`.
 
 `data.json` is what the PWA draws. `home-worker/data.example.json` is the shape: `status` is `entwurf` or `retake`, and every image path is relative to that folder (`portrait.webp`, `karussell/01_beispiel.webp`, `film.mp4`, and the paths inside `zusammenfassung`). A retake needs no gallery, only `gruende`.
 
