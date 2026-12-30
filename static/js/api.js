@@ -364,11 +364,12 @@ async function workerJson(pfad, daten) {
   return inhalt;
 }
 
-function sendePut(url, blob, typ) {
+function sendePut(url, blob, typ, gesendet) {
   return new Promise((ok, nein) => {
     const xhr = new XMLHttpRequest();
     xhr.open("PUT", url);
     xhr.setRequestHeader("Content-Type", typ);
+    xhr.upload.addEventListener("progress", (e) => gesendet(Math.min(e.loaded, blob.size)));
     xhr.addEventListener("load", () => {
       if (xhr.status >= 200 && xhr.status < 300) ok();
       else nein(new ApiFehler(xhr.status, "Eine Aufnahme konnte nicht gespeichert werden. Bitte versuch es noch einmal."));
@@ -507,7 +508,7 @@ function emailOderNull(wert) {
   return textWert;
 }
 
-async function farbpassInnen(mappe) {
+async function farbpassInnen(mappe, fortschritt = () => {}) {
   const entwurf = await oeffne(mappe);
   if (!entwurf.aufnahmen.length) throw new ApiFehler(0, "Bitte wähle mindestens eine Aufnahme aus.");
   if (entwurf.lauf === "wartet" || entwurf.lauf === "entsteht") {
@@ -535,8 +536,13 @@ async function farbpassInnen(mappe) {
     });
     const uploads = vorbereitet.uploads || [];
     if (!vorbereitet.job_id || uploads.length !== dateien.length) throw new ApiFehler(0, text("allgemein"));
+    const gesamt = dateien.reduce((summe, datei) => summe + datei.size, 0) || 1;
+    let fertig = 0;
     for (let index = 0; index < dateien.length; index += 1) {
-      await sendePut(uploads[index].url, dateien[index].blob, dateien[index].content_type);
+      const { blob, content_type: typ, size } = dateien[index];
+      await sendePut(uploads[index].url, blob, typ, (bytes) => fortschritt((fertig + bytes) / gesamt));
+      fertig += size;
+      fortschritt(fertig / gesamt);
     }
     await legeJobAn(
       vorbereitet.job_id,
@@ -679,7 +685,7 @@ export const api = {
     }),
   mappe: (mappe) => exklusiv(() => mappeInnen(mappe)),
   loeschen: () => exklusiv(() => loescheAlles()),
-  farbpass: (mappe) => exklusiv(async () => ({ mappe: await farbpassInnen(mappe) })),
+  farbpass: (mappe, fortschritt) => exklusiv(async () => ({ mappe: await farbpassInnen(mappe, fortschritt) })),
   aufnahmeEntfernen: (mappe, aufnahmeId) =>
     exklusiv(async () => {
       const entwurf = await oeffne(mappe);

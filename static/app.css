@@ -427,19 +427,80 @@ button,
   animation: kleeblatt-licht 9s linear infinite;
 }
 
-.kleeblatt.warte {
-  width: 6.4rem;
-  margin: 0.6rem auto 1.3rem;
-  animation: kleeblatt-licht 2.8s linear infinite, kleeblatt-atmen 2.8s ease-in-out infinite;
-}
-
 @keyframes kleeblatt-licht {
   to { --licht: 360deg; }
 }
 
-@keyframes kleeblatt-atmen {
-  0%, 100% { transform: scale(0.92); opacity: 0.78; }
-  50% { transform: scale(1.02); opacity: 1; }
+/* Hochladen und Warten: das goldene EStyle-Zeichen, unverändert aus sign_gold.png. Es füllt sich
+   von unten mit dem Fortschritt (--anteil 0 bis 1), ein Lichtstreif läuft über seine Linien. */
+
+.zeichen {
+  --anteil: 1;
+  position: relative;
+  display: block;
+  width: 7.5rem;
+  aspect-ratio: 1;
+}
+
+.zeichen::before,
+.zeichen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("icons/sign_gold.png") center / contain no-repeat;
+}
+
+.zeichen::before {
+  opacity: 0.24;
+}
+
+.zeichen::after,
+.zeichen-glanz {
+  clip-path: inset(calc((1 - var(--anteil)) * 100%) 0 0 0);
+  transition: clip-path 500ms cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+
+.zeichen-glanz {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  -webkit-mask: url("icons/sign_gold.png") center / contain no-repeat;
+  mask: url("icons/sign_gold.png") center / contain no-repeat;
+}
+
+.zeichen-glanz::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(115deg, rgba(255, 246, 220, 0) 36%, rgba(255, 246, 220, 0.7) 50%, rgba(255, 246, 220, 0) 64%);
+  transform: translateX(-100%);
+  animation: zeichen-glanz 2.4s ease-in-out infinite;
+}
+
+.stand .zeichen {
+  margin: 0.6rem auto 1.3rem;
+}
+
+.zeichen.wartet {
+  animation: zeichen-atmen 2.4s ease-in-out infinite;
+}
+
+.aufnahme .zeichen {
+  position: absolute;
+  inset: 0;
+  width: 55%;
+  margin: auto;
+}
+
+@keyframes zeichen-glanz {
+  0% { transform: translateX(-100%); }
+  70%, 100% { transform: translateX(100%); }
+}
+
+@keyframes zeichen-atmen {
+  0%, 100% { transform: scale(0.96); }
+  50% { transform: scale(1.02); }
 }
 
 .versprechen {
@@ -698,16 +759,6 @@ button,
 
 .aufnahme .entfernen:disabled {
   display: none;
-}
-
-.aufnahme progress {
-  position: absolute;
-  left: 0.6rem;
-  right: 0.6rem;
-  bottom: 0.8rem;
-  width: calc(100% - 1.2rem);
-  height: 0.35rem;
-  accent-color: var(--gold);
 }
 
 .ablagezone {

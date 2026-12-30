@@ -396,7 +396,10 @@ function renderStand(ansicht) {
   $("stand").hidden = ansicht.zustand === "fertig";
   $("stand-text").textContent = ansicht.beschreibung;
   $("warteanimation").hidden = !ansicht.arbeitet;
+  $("warteanimation").classList.add("wartet");
+  $("warteanimation").style.setProperty("--anteil", "1");
   $("stand-zusatz").hidden = !ansicht.arbeitet;
+  $("stand-zusatz").textContent = "Das dauert meist wenige Minuten.";
   const knopf = $("farbpass-knopf");
   knopf.hidden = !ansicht.knopf.sichtbar;
   knopf.textContent = ansicht.knopf.text;
@@ -1342,13 +1345,18 @@ async function nimmDateien(auswahl) {
       melde(`${datei.name}: ${prüfung.hinweis}`);
       continue;
     }
-    const balken = el("progress", { max: "1", value: "0", "aria-label": "Fortschritt beim Hochladen" });
-    const platz = el("li", { klasse: "aufnahme-eintrag" }, el("div", { klasse: "aufnahme" }, balken));
+    const zeichen = el(
+      "div",
+      { klasse: "zeichen", role: "progressbar", "aria-label": "Fortschritt beim Hochladen", "aria-valuenow": "0", "--anteil": "0" },
+      el("span", { klasse: "zeichen-glanz" }),
+    );
+    const platz = el("li", { klasse: "aufnahme-eintrag" }, el("div", { klasse: "aufnahme" }, zeichen));
     zustand.hochladend.push(platz);
     render();
     try {
       const antwort = await api.hochladen(zustand.zugang, datei, (anteil) => {
-        balken.value = anteil;
+        zeichen.style.setProperty("--anteil", String(anteil));
+        zeichen.setAttribute("aria-valuenow", String(Math.round(anteil * 100)));
       });
       zustand.mappe = antwort.mappe;
       for (const abgelehnt of antwort.abgelehnt) melde(`${datei.name}: ${abgelehnt.grund}`);
@@ -1386,23 +1394,33 @@ function aktuelleEmail() {
   return $("email").value || $("email-aufnahmen").value || "";
 }
 
+function zeigeUpload(anteil) {
+  $("warteanimation").classList.remove("wartet");
+  $("warteanimation").style.setProperty("--anteil", String(anteil));
+  $("stand-zusatz").textContent = `${Math.round(anteil * 100)} %`;
+}
+
 async function erstelleFarbpass() {
   const knopf = $("farbpass-knopf");
   knopf.disabled = true;
+  knopf.hidden = true;
   $("zum-farbpass").disabled = true;
-  $("stand-text").textContent = "Deine Fotos werden hochgeladen …";
+  $("stand-text").textContent = "Deine Aufnahmen werden hochgeladen …";
+  zeigeUpload(0);
   $("warteanimation").hidden = false;
   $("stand-zusatz").hidden = false;
   for (const id of ["benachrichtigung", "benachrichtigung-aufnahmen"]) $(id).hidden = true;
   try {
     if (zustand.zugang) await merkeEmail(zustand.zugang, aktuelleEmail());
-    zustand.mappe = (await api.farbpass(zustand.zugang)).mappe;
+    zustand.mappe = (await api.farbpass(zustand.zugang, zeigeUpload)).mappe;
     render();
   } catch (f) {
     $("stand-text").textContent = f.message;
     $("warteanimation").hidden = true;
+    $("stand-zusatz").hidden = true;
     for (const id of ["benachrichtigung", "benachrichtigung-aufnahmen"]) $(id).hidden = false;
     knopf.disabled = false;
+    knopf.hidden = false;
     $("zum-farbpass").disabled = false;
     if (zustand.tab === "aufnahmen") melde(f.message);
   }
@@ -1451,7 +1469,7 @@ async function starteNeu() {
   );
   if (!ja) return;
   const ergebnis = await neuStarten({
-    löscheMappe: () => api.löschen(zustand.zugang),
+    löscheMappe: () => api.loeschen(zustand.zugang),
     vergiss,
     zeigeStart: () => zeige("start", "start-titel"),
   });

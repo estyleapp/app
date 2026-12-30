@@ -21,6 +21,7 @@ const APP_HUELLE = [
   `${BASIS}/icons/maskable-512.png`,
   `${BASIS}/icons/apple-touch-icon.png`,
   `${BASIS}/icons/kleeblatt.png`,
+  `${BASIS}/icons/sign_gold.png`,
 ];
 const HUELLE = new Set(APP_HUELLE);
 
