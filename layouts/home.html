@@ -312,7 +312,14 @@
             </div>
             <ul class="meldungen" id="meldungen" aria-live="polite"></ul>
           </section>
-          <div id="guide-platz"></div>
+          <details class="karte aufklapper guide">
+            <summary>So gelingen deine Aufnahmen</summary>
+            <ul class="guide-liste">
+              <li><strong>Tageslicht am Fenster</strong>, ohne direkte Sonne.</li>
+              <li><strong>Ganz natürlich</strong>, ohne Make-up und Filter, Haare sichtbar.</li>
+              <li><strong>Frontal auf Augenhöhe</strong>, das ganze Gesicht im Bild.</li>
+            </ul>
+          </details>
           <div class="benachrichtigung" id="benachrichtigung-aufnahmen" hidden>
             <label class="feld-titel" for="email-aufnahmen">E-Mail <span class="leise">freiwillig, nur für eine Nachricht, wenn dein Farbpass fertig ist</span></label>
             <input class="feld" id="email-aufnahmen" name="email" type="email" maxlength="200" autocomplete="email" inputmode="email" spellcheck="false">
@@ -405,18 +412,6 @@
         </nav>
       </div>
 
-      <section class="karte guide" id="foto-guide" aria-labelledby="guide-titel">
-        <p class="kicker">Foto-Guide</p>
-        <h2 id="guide-titel">So gelingen deine Aufnahmen</h2>
-        <p class="leise">Achte auf das Licht, dann stimmen die Farben besser.</p>
-        <ul class="guide-liste">
-          <li><strong>Tageslicht am Fenster</strong>, ohne direkte Sonne und ohne Kunstlicht.</li>
-          <li><strong>Ohne Make-up</strong> und ohne Filter oder Beauty-Modus.</li>
-          <li><strong>Haare sichtbar</strong>, mit Haaransatz, vor einem ruhigen hellen Hintergrund.</li>
-          <li><strong>Frontal auf Augenhöhe</strong>, das ganze Gesicht im Bild, ohne harte Schatten.</li>
-          <li><strong>Mehrere Aufnahmen</strong>, ein paar Fotos oder ein ruhiges Video von wenigen Sekunden.</li>
-        </ul>
-      </section>
     </main>
 
     <dialog class="blatt-dialog" id="farbblatt" aria-labelledby="blatt-titel">
@@ -478,25 +473,16 @@
       </div>
       <div class="scanner-ergebnis" aria-live="polite">
         <p class="kicker">EStyle Lichtfoto</p>
-        <h2 id="profi-titel">Dein Licht, gemessen.</h2>
-        <p class="profi-text" id="profi-text">Setze dein Gesicht ins Oval. Gleich wird dein Display kurz dunkel und hell. Bitte halte still und schau in die Kamera.</p>
+        <h2 id="profi-titel">Gesicht ins Oval.</h2>
+        <p class="profi-text" id="profi-text">Dein Display wird kurz dunkel und hell. Halte still und schau in die Kamera.</p>
         <ol class="profi-tipps" id="profi-tipps">
-          <li><strong>Licht von vorn</strong>, zum Fenster, nicht im Gegenlicht</li>
-          <li><strong>Ganz natürlich</strong>, ohne Make-up, Filter und Beauty-Modus</li>
           <li><strong>Handy nah</strong>, etwa 30–40 cm vor dem Gesicht</li>
+          <li><strong>Ganz natürlich</strong>, ohne Make-up und Filter</li>
         </ol>
-        <div class="profi-studie" id="profi-studie">
-          <div class="profi-haken">
-            <input id="profi-studienmodus" type="checkbox">
-            <label for="profi-studienmodus">Studienmodus: zusätzlich rotes, grünes und blaues Licht (etwa 4,5 Sekunden)</label>
-          </div>
-          <div class="profi-warnung" id="profi-warnung" hidden>
-            <p><strong>Hinweis zur Lichtempfindlichkeit:</strong> Das Display leuchtet nacheinander weiß, rot, grün und blau, dazwischen jeweils kurz schwarz. Jede Farbe bleibt mindestens eine halbe Sekunde sichtbar, mit höchstens zwei Lichtwechseln pro Sekunde. Bei Lichtempfindlichkeit oder Epilepsie nutze den Studienmodus bitte nicht. Die Werte unter den Lichtfarben sind Studiendaten und verändern deinen Farbpass nicht.</p>
-            <div class="profi-haken">
-              <input id="profi-gelesen" type="checkbox">
-              <label for="profi-gelesen">Ich habe den Hinweis gelesen.</label>
-            </div>
-          </div>
+        <div class="profi-farblicht" id="profi-farblicht">
+          <input id="profi-farben" type="checkbox" aria-describedby="profi-farben-hinweis">
+          <label for="profi-farben">Mit Farblicht: Rot, Grün und Blau</label>
+          <p id="profi-farben-hinweis">Dauert knapp 5 Sekunden und verändert deinen Farbpass nicht. Bitte nicht bei Lichtempfindlichkeit oder Epilepsie.</p>
         </div>
         <div class="aktionen">
           <button type="button" class="knopf" id="profi-nochmal" hidden>Noch einmal</button>

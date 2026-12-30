@@ -1045,7 +1045,8 @@ body.app-modus main {
   bottom: 0;
   z-index: 6;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   padding: 0.35rem max(0.4rem, env(safe-area-inset-left)) calc(0.35rem + env(safe-area-inset-bottom));
   background-color: rgba(255, 255, 255, 0.92);
   backdrop-filter: saturate(1.4) blur(16px);
@@ -1070,6 +1071,10 @@ body.app-modus main {
   letter-spacing: 0.01em;
   -webkit-tap-highlight-color: transparent;
   transition: transform 140ms ease;
+}
+
+.tab[hidden] {
+  display: none;
 }
 
 .tab:active {
@@ -2831,47 +2836,36 @@ button.anprobe-knopf:active {
   background-color: var(--blitz, var(--weiss));
 }
 
-.profi-studie {
+.profi-farblicht {
+  display: grid;
+  grid-template-columns: 1.4rem 1fr;
+  column-gap: 0.6rem;
+  align-items: center;
   margin: 0 0 1rem;
 }
 
-.profi-studie[hidden],
-.profi-warnung[hidden] {
+.profi-farblicht[hidden] {
   display: none;
 }
 
-.dunkel .profi-haken {
-  display: grid;
-  grid-template-columns: 1.4rem 1fr;
-  gap: 0.6rem;
-  align-items: start;
-  font-size: 0.88rem;
-  color: var(--sand);
-}
-
-.profi-haken input {
+.profi-farblicht input {
   width: 1.2rem;
   height: 1.2rem;
-  margin: 0.1rem 0 0;
+  margin: 0;
   accent-color: var(--gold);
 }
 
-.profi-warnung {
-  margin-top: 0.7rem;
-  padding: 0.8rem 0.9rem;
-  border: 1px solid var(--gold);
-  border-radius: var(--rund-klein);
-}
-
-.dunkel .profi-warnung p {
-  margin: 0 0 0.6rem;
-  font-size: 0.85rem;
-  line-height: 1.45;
-  color: var(--sand);
-}
-
-.dunkel .profi-warnung strong {
+.dunkel .profi-farblicht label {
+  font-weight: 600;
   color: var(--weiss);
+}
+
+.dunkel .profi-farblicht p {
+  grid-column: 2;
+  margin: 0.2rem 0 0;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: var(--sand);
 }
 
 .profi-blitz[hidden] {

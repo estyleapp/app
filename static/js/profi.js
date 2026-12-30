@@ -6,11 +6,16 @@ export const FORMAT = "estyle-aufnahme/1";
 export const VERSION = "1.0.0";
 export const SCHWARZ = "#000000";
 export const WEISS = "#FFFFFF";
+// Grenzen des Lichtabgleichs, dieselben wie in der Auswertung. Sie entscheiden nur, ob zusätzlich
+// unter Display-Licht gemessen wird; als normales Foto zählt die Aufnahme in jedem Fall.
 const MAX_ABSTAND_MS = 1500; // erstes Umgebungsbild bis letztes weißes Bild
 const MIN_AUFHELLUNG = 1.1;
-// Helligkeit des Gesichts (0–255); „kanal": kein Farbkanal darunter (sonst arbeitet die Kamera
-// nahe Schwarz nicht linear)
-const LICHT = Object.freeze({ dunkel: 60, hell: 215, kanal: 40 });
+const MIN_KANAL = 25; // ein Farbkanal darunter: die Kamera arbeitet nahe Schwarz nicht linear
+// Helligkeit des Gesichts (0–255): „hinweis" für den Live-Hinweis, „brauchbar" für das Urteil
+const LICHT = Object.freeze({
+  hinweis: { dunkel: 45, hell: 235 },
+  brauchbar: { dunkel: 30, hell: 248 },
+});
 
 // Jede Lichtphase mindestens 500 ms (höchstens zwei Lichtwechsel pro Sekunde); gegriffen wird
 // „nach" Millisekunden ab Beginn der Phase, wenn Kamera und Display eingeschwungen sind.
@@ -26,24 +31,24 @@ const BILDFOLGE = Object.freeze([
   },
 ]);
 const DUNKEL = Object.freeze({ licht: SCHWARZ, ms: 500, bilder: [{ rolle: "umgebung", nach: 380 }] });
-// Studienmodus: vor jeder Lichtfarbe ein Umgebungsbild, damit jede Farbe gegen das Licht direkt
-// davor und danach gerechnet wird (wie Aufnahme-App 0.5.0); Blau ist dunkler, daher etwas länger
-export const STUDIE = Object.freeze([
+// Farblicht (im Paket „Studienmodus"): vor jeder Lichtfarbe ein Umgebungsbild, damit jede Farbe
+// gegen das Licht direkt davor und danach gerechnet wird; Blau ist dunkler, daher etwas länger
+const FARBLICHT = Object.freeze([
   { rolle: "display_rot", licht: "#FF0000", ms: 500 },
   { rolle: "display_gruen", licht: "#00FF00", ms: 500 },
   { rolle: "display_blau", licht: "#0000FF", ms: 550 },
 ]);
 
-export function bildfolge(studie = false) {
-  const farben = studie
-    ? STUDIE.flatMap((s) => [DUNKEL, { licht: s.licht, ms: s.ms, bilder: [{ rolle: s.rolle, nach: s.ms - 120 }] }])
+export function bildfolge(farblicht = false) {
+  const farben = farblicht
+    ? FARBLICHT.flatMap((f) => [DUNKEL, { licht: f.licht, ms: f.ms, bilder: [{ rolle: f.rolle, nach: f.ms - 120 }] }])
     : [];
   return [...BILDFOLGE, ...farben, DUNKEL];
 }
 
-/** Der Studienmodus startet nur mit bestätigtem Hinweis zur Lichtempfindlichkeit. */
-export function startBereit(studie, gelesen) {
-  return !studie || Boolean(gelesen);
+/** Dieselbe Aufnahme ohne Farblicht: Umgebung, zweimal Weiß und die Umgebung direkt danach. */
+export function ohneFarblicht(bilder) {
+  return bilder.slice(0, bildfolge().flatMap((phase) => phase.bilder).length);
 }
 
 export function helligkeit(rgb) {
@@ -54,9 +59,8 @@ export function helligkeit(rgb) {
 export function lichtHinweis(gesicht) {
   if (!gesicht) return { text: "Licht wird geprüft …", gut: false };
   const l = helligkeit(gesicht);
-  if (Math.min(...gesicht) < LICHT.kanal) return { text: "Etwas mehr neutrales Licht, bitte", gut: false };
-  if (l < LICHT.dunkel) return { text: "Etwas mehr Licht, bitte", gut: false };
-  if (l > LICHT.hell) return { text: "Etwas weniger Licht, bitte", gut: false };
+  if (l < LICHT.hinweis.dunkel) return { text: "Etwas mehr Licht, bitte", gut: false };
+  if (l > LICHT.hinweis.hell) return { text: "Etwas weniger Licht, bitte", gut: false };
   return { text: "Licht passt", gut: true };
 }
 
@@ -64,19 +68,16 @@ function mittel(werte) {
   return werte.length ? werte.reduce((a, b) => a + b, 0) / werte.length : 0;
 }
 
-/** Taugt die Bildfolge? Dieselbe Prüfung wie capture/paket.py, dazu zu dunkle Farbkanäle. */
+/** Taugt die Bildfolge für den Lichtabgleich? Wie capture/paket.py, dazu zu dunkle Farbkanäle. */
 function eignung(bilder, sperre) {
   const hinweise = [];
   const blitz = bilder.filter((b) => b.rolle === "display_licht");
   const umgebung = bilder.filter((b) => b.rolle === "umgebung");
-  let bewegung = false;
   let wenigLicht = false;
-  let dunkel = false;
   if (!blitz.length || !umgebung.length) hinweise.push("unvollständige Bildfolge – kein Lichtabgleich");
   if (blitz.length && umgebung.length) {
     const dauer = Math.max(...blitz.map((b) => b.zeit_ms)) - umgebung[0].zeit_ms;
     if (dauer > MAX_ABSTAND_MS) {
-      bewegung = true;
       hinweise.push(`die Bilder liegen ${(dauer / 1000).toFixed(1)} s auseinander – Bewegung möglich`);
     }
     const ohne = mittel(umgebung.map((b) => helligkeit(b.mittel_rgb_gesicht)));
@@ -86,37 +87,39 @@ function eignung(bilder, sperre) {
       hinweise.push("zu wenig Display-Licht auf dem Gesicht");
     }
   }
-  if (umgebung.some((b) => b.mittel_rgb_gesicht && Math.min(...b.mittel_rgb_gesicht) < LICHT.kanal)) {
-    dunkel = true;
+  if (umgebung.some((b) => b.mittel_rgb_gesicht && Math.min(...b.mittel_rgb_gesicht) < MIN_KANAL)) {
     hinweise.push("ein Farbkanal des Gesichts ist zu dunkel – kein Lichtabgleich");
   }
+  const folgeOk = hinweise.length === 0; // ohne die Gerätegrenze Weißabgleich
   if (!sperre || sperre.weissabgleich !== "fest") {
     hinweise.push("Weißabgleich nicht auf feste Farbtemperatur sperrbar – kein Lichtabgleich");
   }
   const erstes = umgebung.length ? helligkeit(umgebung[0].mittel_rgb_gesicht) : 0;
   const aufhellung = erstes ? Math.max(0, ...blitz.map((b) => helligkeit(b.mittel_rgb_gesicht))) / erstes : 0;
-  return { geeignet: hinweise.length === 0, hinweise, bewegung, wenigLicht, dunkel, aufhellung };
+  return { geeignet: hinweise.length === 0, hinweise, folgeOk, wenigLicht, raumlicht: erstes, aufhellung };
 }
 
-/** Urteil für die Kundin: nur was sie tun kann. Ein nicht sperrbarer Weißabgleich ist eine
- * Grenze des Geräts, kein Fehler – die Aufnahme ist dann trotzdem fertig. */
+/** Urteil für die Kundin: Wiederholen soll sie nur, wenn das Gesicht kaum zu erkennen ist. Reicht
+ * es bloß nicht für den Lichtabgleich, ist die Aufnahme trotzdem fertig und zählt als Foto. */
 export function profiUrteil(bilder, sperre) {
   const e = eignung(bilder, sperre);
   const basis = { lichtabgleich: e.geeignet, hinweise: e.hinweise, aufhellung: e.aufhellung };
-  if (e.bewegung) {
-    return { ...basis, gut: false, titel: "Noch einmal, bitte.", text: "Da hat sich etwas bewegt. Halte das Handy ruhig und schau in die Kamera, bis die Aufnahme fertig ist." };
+  if (e.raumlicht < LICHT.brauchbar.dunkel) {
+    return { ...basis, gut: false, titel: "Etwas mehr Licht.", text: "Dein Gesicht ist kaum zu erkennen. Dreh dich zum Fenster oder mach ein Licht an." };
   }
-  if (e.dunkel) {
-    return { ...basis, gut: false, titel: "Etwas mehr Licht.", text: "Dein Gesicht ist zu dunkel. Dreh dich zum Fenster oder mach ein neutrales Licht an." };
+  if (e.raumlicht > LICHT.brauchbar.hell) {
+    return { ...basis, gut: false, titel: "Etwas weniger Licht.", text: "Dein Gesicht ist überstrahlt. Geh aus dem direkten Licht." };
   }
-  if (e.wenigLicht) {
-    return { ...basis, gut: false, titel: "Noch einmal, bitte.", text: "Das Licht im Raum ist zu hell oder das Handy zu weit weg. Halte es etwas näher (30–40 cm) oder dämpfe das Licht." };
+  if (!e.folgeOk) {
+    const tipp = e.wenigLicht ? " Näher am Gesicht oder in einem dunkleren Raum misst EStyle zusätzlich mit dem Display-Licht." : "";
+    return { ...basis, gut: true, titel: "Fertig, danke.", text: `Deine Aufnahme ist bereit und zählt als normales Foto.${tipp}` };
   }
   return { ...basis, gut: true, titel: "Fertig, danke.", text: "Dein EStyle Lichtfoto ist bereit. Übernimm es in deine Mappe." };
 }
 
 /** Metadaten im Format der Aufnahme-App, ohne Browser- oder Gerätenamen. */
-export function profiMetadaten({ erstellt, sperre, fähigkeiten, einstellungenStart, bilder, urteil, studie = false }) {
+export function profiMetadaten({ erstellt, sperre, fähigkeiten, einstellungenStart, bilder, urteil }) {
+  const farblicht = bilder.some((b) => FARBLICHT.some((f) => f.rolle === b.rolle));
   return {
     format: FORMAT,
     erstellt,
@@ -124,8 +127,8 @@ export function profiMetadaten({ erstellt, sperre, fähigkeiten, einstellungenSt
     kamera: { faehigkeiten: fähigkeiten, einstellungen_start: einstellungenStart, sperre },
     umgebung: {
       displayfarbe: WEISS,
-      studienmodus: Boolean(studie),
-      displayfarben_studie: studie ? Object.fromEntries(STUDIE.map((s) => [s.rolle, s.licht])) : null,
+      studienmodus: farblicht,
+      displayfarben_studie: farblicht ? Object.fromEntries(FARBLICHT.map((f) => [f.rolle, f.licht])) : null,
     },
     helligkeit: { aufhellung_gesicht: +urteil.aufhellung.toFixed(3) },
     eignung_vor_ort: { geeignet: urteil.lichtabgleich, hinweise: urteil.hinweise },

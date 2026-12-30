@@ -324,7 +324,7 @@ async function vorbereiten(datei) {
     return { art: "video", blob: datei, type: typ, vorschau };
   }
   if (pruefung.art === "profi") {
-    return { art: "profi", blob: datei, type: typ === "application/x-zip-compressed" ? "application/zip" : typ, vorschau: null };
+    return { art: "profi", blob: datei, type: typ === "application/x-zip-compressed" ? "application/zip" : typ, vorschau: datei.vorschau || null };
   }
   if (pruefung.art !== "foto") throw new ApiFehler(0, text("format"));
   return { art: "foto", blob: datei, type: typ, vorschau: datei };

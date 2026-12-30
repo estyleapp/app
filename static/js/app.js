@@ -17,7 +17,7 @@ import {
   text,
 } from "./logik.js";
 import { FarbScanner } from "./scanner.js";
-import { bildfolge, lichtHinweis, packe, profiMetadaten, profiUrteil, startBereit } from "./profi.js";
+import { bildfolge, lichtHinweis, ohneFarblicht, packe, profiMetadaten, profiUrteil } from "./profi.js";
 import {
   alsPng,
   auswahl,
@@ -94,10 +94,6 @@ function el(tag, eigenschaften = {}, ...kinder) {
 function zeige(name, fokus) {
   for (const ansicht of ANSICHTEN) $(ansicht).hidden = ansicht !== name;
   document.body.classList.toggle("app-modus", name === "mappe");
-  const guide = $("foto-guide");
-  if (name === "mappe") $("guide-platz").append(guide);
-  else $("start").after(guide);
-  guide.hidden = name === "einwilligung";
   window.scrollTo({ top: 0 });
   if (fokus) $(fokus).focus();
 }
@@ -290,9 +286,12 @@ async function ladeMappe(fokus = false) {
   }
   if ($("mappe").hidden) {
     zeige("mappe");
+    render(); // zuerst: legt fest, welche Tabs es gibt
     const gewünscht = location.hash.slice(1);
-    wähleTab(TABS[gewünscht] ? gewünscht : zustand.mappe.aufnahmen.length ? "farbpass" : "aufnahmen");
+    const möglich = TABS[gewünscht] && !$(`tab-${gewünscht}`).hidden;
+    wähleTab(möglich ? gewünscht : zustand.mappe.aufnahmen.length ? "farbpass" : "aufnahmen");
     if (fokus) $("mappe-titel").focus();
+    return;
   }
   render();
 }
@@ -453,6 +452,9 @@ function renderErgebnis(ansicht) {
     $(leer).hidden = sichtbar;
     $(inhalt).hidden = !sichtbar;
   }
+  // Farben und Styling erscheinen erst, wenn es etwas zu sehen gibt
+  for (const name of ["farben", "styling"]) $(`tab-${name}`).hidden = !sichtbar;
+  if ($(`tab-${zustand.tab}`).hidden) wähleTab(zustand.mappe.aufnahmen.length ? "farbpass" : "aufnahmen");
   if (!sichtbar) {
     zustand.ergebnisKennung = null;
     return;
@@ -810,7 +812,7 @@ function zeigeProfiStart() {
   profi.start ??= { titel: $("profi-titel").textContent, text: $("profi-text").textContent };
   $("profi-titel").textContent = profi.start.titel;
   $("profi-text").textContent = profi.start.text;
-  for (const id of ["profi-tipps", "profi-studie", "profi-video", "profi-oval", "profi-licht", "profi-start"]) $(id).hidden = false;
+  for (const id of ["profi-tipps", "profi-farblicht", "profi-video", "profi-oval", "profi-licht", "profi-start"]) $(id).hidden = false;
   for (const id of ["profi-ergebnis", "profi-nehmen", "profi-nochmal", "profi-countdown"]) $(id).hidden = true;
   $("profi-start").textContent = "Aufnahme starten";
   profi.paket = null;
@@ -818,9 +820,7 @@ function zeigeProfiStart() {
 }
 
 function aktualisiereProfiStart() {
-  const studie = $("profi-studienmodus").checked;
-  $("profi-warnung").hidden = !studie;
-  $("profi-start").disabled = !profi.spur || profi.läuft || !startBereit(studie, $("profi-gelesen").checked);
+  $("profi-start").disabled = !profi.spur || profi.läuft;
 }
 
 async function öffneProfi() {
@@ -855,7 +855,7 @@ function profiFehler(name) {
   $("profi-text").textContent = "";
   $("profi-start").hidden = true;
   $("profi-licht").hidden = true;
-  $("profi-studie").hidden = true;
+  $("profi-farblicht").hidden = true;
 }
 
 function starteProfiLicht() {
@@ -901,33 +901,29 @@ async function zähleHerunter() {
 
 async function greifeProfi(rolle, licht, beginn) {
   const leinwand = await bildGreifen($("profi-video"), profi.spur);
-  const { gesicht, rand } = mittelwerte(leinwand, leinwand.width, leinwand.height);
   return {
     leinwand,
     rolle,
     zeit_ms: Math.round(performance.now() - beginn),
     breite: leinwand.width,
     hoehe: leinwand.height,
-    mittel_rgb_gesicht: gesicht,
-    mittel_rgb_rand: rand,
     displayfarbe: licht,
     einstellungen: auswahl(einstellungen(profi.spur)),
   };
 }
 
 // Bildfolge wie in der Aufnahme-App: Umgebung bei schwarzem Display, zweimal weißes Display,
-// im Studienmodus Rot, Grün und Blau mit Umgebungsbild davor, zuletzt wieder Umgebung.
+// auf Wunsch Rot, Grün und Blau mit Umgebungsbild davor, zuletzt wieder Umgebung.
 async function nimmProfiAuf() {
-  const studie = $("profi-studienmodus").checked;
-  if (profi.läuft || !profi.spur || !startBereit(studie, $("profi-gelesen").checked)) return;
+  if (profi.läuft || !profi.spur) return;
   profi.läuft = true;
   const knopf = $("profi-start");
   const blitz = $("profi-blitz");
-  const folge = bildfolge(studie);
+  const folge = bildfolge($("profi-farben").checked);
   knopf.disabled = true;
   knopf.textContent = "Bitte still halten …";
   $("profi-tipps").hidden = true;
-  $("profi-studie").hidden = true;
+  $("profi-farblicht").hidden = true;
   let wachhalten = null;
   try {
     wachhalten = navigator.wakeLock ? await navigator.wakeLock.request("screen") : null;
@@ -955,7 +951,13 @@ async function nimmProfiAuf() {
     }
     blitz.hidden = true;
     await entsperre(profi.spur);
-    await zeigeProfiErgebnis(bilder, gesperrt, fähig, vorher, studie);
+    // erst nach der Folge messen, damit die Bilder auf langsamen Geräten nicht auseinanderliegen
+    for (const b of bilder) {
+      const { gesicht, rand } = mittelwerte(b.leinwand, b.breite, b.hoehe);
+      b.mittel_rgb_gesicht = gesicht;
+      b.mittel_rgb_rand = rand;
+    }
+    await zeigeProfiErgebnis(bilder, gesperrt, fähig, vorher);
   } catch {
     blitz.hidden = true;
     $("profi-countdown").hidden = true;
@@ -969,23 +971,30 @@ async function nimmProfiAuf() {
   }
 }
 
-async function zeigeProfiErgebnis(bilder, gesperrt, fähig, vorher, studie) {
-  const urteil = profiUrteil(bilder, gesperrt);
-  const metadaten = profiMetadaten({
-    erstellt: new Date().toISOString(),
-    sperre: gesperrt,
-    fähigkeiten: fähig,
-    einstellungenStart: vorher,
-    bilder,
-    urteil,
-    studie,
-  });
+async function zeigeProfiErgebnis(bilder, gesperrt, fähig, vorher) {
+  const erstellt = new Date().toISOString();
   const pngs = [];
   for (const b of bilder) pngs.push(await alsPng(b.leinwand));
-  const stempel = metadaten.erstellt.replace(/[-:]/g, "").slice(0, 15);
-  profi.paket = new File([packe(metadaten, pngs)], `estyle-lichtfoto-${stempel}.zip`, { type: "application/zip" });
+  const packeBilder = (auswahlBilder) => {
+    const urteil = profiUrteil(auswahlBilder, gesperrt);
+    const metadaten = profiMetadaten({
+      erstellt,
+      sperre: gesperrt,
+      fähigkeiten: fähig,
+      einstellungenStart: vorher,
+      bilder: auswahlBilder,
+      urteil,
+    });
+    return { urteil, zip: packe(metadaten, pngs.slice(0, auswahlBilder.length)) };
+  };
+  let { urteil, zip } = packeBilder(bilder);
+  // Mit Farblicht wird das Paket groß: lieber ohne die Farbbilder als gar nicht übernehmen
+  if (!pruefeDatei(zip, zustand.grenzen).geeignet) ({ urteil, zip } = packeBilder(ohneFarblicht(bilder)));
+  const stempel = erstellt.replace(/[-:]/g, "").slice(0, 15);
+  profi.paket = new File([zip], `estyle-lichtfoto-${stempel}.zip`, { type: "application/zip" });
   const umgebung = bilder.find((b) => b.rolle === "umgebung");
   const vorschau = await new Promise((fertig) => umgebung.leinwand.toBlob(fertig, "image/jpeg", 0.85));
+  profi.paket.vorschau = vorschau; // Kachel in der Mappe; ein ZIP zeigt der Browser nicht an
   if (profi.vorschau) URL.revokeObjectURL(profi.vorschau);
   profi.vorschau = URL.createObjectURL(vorschau);
   clearInterval(profi.takt);
@@ -1504,7 +1513,6 @@ function verbindeOberfläche() {
   $("profi-nochmal").addEventListener("click", nochmalProfi);
   $("profi-nehmen").addEventListener("click", übernimmProfi);
   $("profi-zu").addEventListener("click", () => schließeProfi());
-  for (const id of ["profi-studienmodus", "profi-gelesen"]) $(id).addEventListener("change", aktualisiereProfiStart);
   $("profi").addEventListener("cancel", (e) => {
     e.preventDefault();
     schließeProfi();
@@ -1527,11 +1535,12 @@ function verbindeOberfläche() {
   const tabs = [...tableiste.querySelectorAll(".tab")];
   for (const tab of tabs) tab.addEventListener("click", () => wähleTab(tab.dataset.tab));
   tableiste.addEventListener("keydown", (e) => {
-    const index = tabs.findIndex((tab) => tab.dataset.tab === zustand.tab);
+    const sichtbare = tabs.filter((tab) => !tab.hidden);
+    const index = sichtbare.findIndex((tab) => tab.dataset.tab === zustand.tab);
     const schritt = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
     if (!schritt) return;
     e.preventDefault();
-    wähleTab(tabs[(index + schritt + tabs.length) % tabs.length].dataset.tab, { fokus: true });
+    wähleTab(sichtbare[(index + schritt + sichtbare.length) % sichtbare.length].dataset.tab, { fokus: true });
   });
   for (const knopf of $("farbgruppen").children) knopf.addEventListener("click", () => wähleGruppe(knopf.dataset.gruppe));
   $("zu-farben").addEventListener("click", () => wähleTab("farben"));
