@@ -59,6 +59,7 @@ h3 {
   font-weight: 500;
   line-height: 1.15;
   letter-spacing: -0.01em;
+  text-wrap: balance;
   margin: 0 0 0.5rem;
 }
 
@@ -299,6 +300,7 @@ button,
 }
 
 .haupt-hell.klein {
+  white-space: nowrap;
   min-height: 2.4rem;
   padding: 0.4rem 1rem;
   font-size: 0.9rem;
@@ -369,15 +371,6 @@ button,
   color: var(--gold);
 }
 
-.dunkel .triade {
-  margin: 0 0 1.15rem;
-  font-size: 0.74rem;
-  font-weight: 600;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  color: var(--gold);
-}
-
 .einleitung {
   max-width: 28rem;
   margin-bottom: 1.8rem;
@@ -398,37 +391,10 @@ button,
   box-shadow: var(--schatten-farbe);
 }
 
-/* Das EStyle-Kleeblatt: Logo als Maske, Licht wandert in Gold über die Linien */
-
-@property --licht {
-  syntax: "<angle>";
-  inherits: false;
-  initial-value: 0deg;
-}
-
-.kleeblatt {
-  display: block;
-  aspect-ratio: 1;
-  background-image: conic-gradient(from var(--licht), var(--cocoa), var(--gold) 18%, var(--sand) 30%,
-    var(--gold) 42%, var(--cocoa) 62%, var(--deep-cocoa) 80%, var(--cocoa));
-  -webkit-mask: url("icons/kleeblatt.png") center / contain no-repeat;
-  mask: url("icons/kleeblatt.png") center / contain no-repeat;
-}
-
 .benachrichtigung {
   margin: 1.2rem auto 0;
   max-width: 28rem;
   text-align: left;
-}
-
-.start-marke {
-  width: clamp(5rem, 20vw, 6.4rem);
-  margin: 0 0 1.7rem;
-  animation: kleeblatt-licht 9s linear infinite;
-}
-
-@keyframes kleeblatt-licht {
-  to { --licht: 360deg; }
 }
 
 /* Hochladen und Warten: das goldene EStyle-Zeichen, unverändert aus sign_gold.png. Es füllt sich
@@ -482,6 +448,17 @@ button,
   margin: 0.6rem auto 1.3rem;
 }
 
+.stand:has(.messung:not([hidden])) .zeichen {
+  width: 5.2rem;
+  margin: 0 auto 0.9rem;
+}
+
+.stand:has(.messung:not([hidden])) .stand-text {
+  margin-bottom: 0.4rem;
+  font-size: 1.2rem;
+  line-height: 1.4;
+}
+
 .zeichen.wartet {
   animation: zeichen-atmen 2.4s ease-in-out infinite;
 }
@@ -503,125 +480,794 @@ button,
   50% { transform: scale(1.02); }
 }
 
-.versprechen {
-  margin: 1.8rem 0 0;
-  padding: clamp(1.7rem, 4.5vw, 2.5rem) clamp(1.2rem, 3vw, 2rem) clamp(1.5rem, 4vw, 2.2rem);
-  border-radius: var(--rund-gross);
+/* Bühne: ein gezeichnetes Gesicht, vier Messpunkte, daraus Farben */
+
+.buehne {
+  width: 100%;
+  margin-top: 2.4rem;
+}
+
+.buehne-fenster {
+  position: relative;
+  width: min(100%, 21rem);
+  margin: 0 auto;
+}
+
+.buehne-bild {
+  width: 72%;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 7.6rem 7.6rem var(--rund-gross) var(--rund-gross);
+  background: linear-gradient(180deg, #efe4d6, #dccab8);
   box-shadow: var(--schatten-tief);
-  text-align: center;
-  background-image: radial-gradient(120% 80% at 50% -20%, rgba(197, 160, 89, 0.22), rgba(197, 160, 89, 0) 52%);
 }
 
-.versprechen h2 {
-  font-size: clamp(2.1rem, 6vw, 2.8rem);
-  letter-spacing: -0.02em;
-}
-
-.versprechen-lead {
-  margin-bottom: 0.2rem;
-  font-family: var(--serif);
-  font-style: italic;
-  font-size: 1.2rem;
-}
-
-.saeulen {
-  list-style: none;
-  counter-reset: saeule;
-  display: grid;
-  gap: 0.3rem 1.4rem;
-  margin: 1.6rem 0 0;
-  padding: 0;
-  text-align: left;
-}
-
-.saeulen li {
-  counter-increment: saeule;
-  margin: 0;
-  padding-top: 1rem;
-  border-top: 1px solid var(--gold);
-}
-
-.versprechen.dunkel .saeulen li::before {
-  content: counter(saeule, decimal-leading-zero);
+.portraet {
+  --stoff: #cdbcaa;
   display: block;
-  margin-bottom: 0.55rem;
-  font-family: var(--serif);
-  font-size: 0.92rem;
-  letter-spacing: 0.2em;
-  color: var(--gold);
+  width: 100%;
+  height: auto;
 }
 
-.versprechen.dunkel .saeulen h3 {
-  margin-bottom: 0.3rem;
-  font-size: clamp(1.55rem, 3vw, 1.85rem);
+.portraet [data-art] {
+  display: none;
+}
+
+.portraet[data-haar="lang"] [data-art="lang"],
+.portraet[data-haar="locken"] [data-art="locken"],
+.portraet[data-haar="kurz"] [data-art="kurz"] {
+  display: inline;
+}
+
+.p-haar { fill: var(--haare); }
+.p-haar.hinten { fill: color-mix(in srgb, var(--haare), #000 18%); }
+.p-haut { fill: var(--haut); }
+.p-hals { fill: color-mix(in srgb, var(--haut), #3a1408 16%); }
+.p-schatten { fill: color-mix(in srgb, var(--haut), #3a1408 12%); }
+.p-stoff { fill: var(--stoff); transition: fill 700ms ease; }
+.p-falte { fill: none; stroke: rgba(0, 0, 0, 0.14); stroke-width: 2; }
+.p-lippe { fill: var(--lippen); }
+.p-mund { fill: none; stroke: color-mix(in srgb, var(--lippen), #2a0808 40%); stroke-width: 1.4; stroke-linecap: round; }
+.p-nase { fill: none; stroke: color-mix(in srgb, var(--haut), #3a1408 34%); stroke-width: 1.8; stroke-linecap: round; }
+.p-braue { fill: none; stroke: color-mix(in srgb, var(--haare), #1a0f0a 30%); stroke-width: 3.6; stroke-linecap: round; }
+.p-auge .weiss { fill: #fbf7f2; }
+.p-auge .iris { fill: var(--augen); }
+.p-auge .pupille { fill: #160e0a; }
+.p-auge .lid { fill: none; stroke: #2a1a14; stroke-width: 2; stroke-linecap: round; }
+
+/* Messpunkt: Kreis auf dem Merkmal, Linie nach außen, dort Farbe und Wert */
+
+.messpunkt {
+  position: absolute;
+  left: 0;
+  width: var(--weite);
+  top: var(--hoehe);
+  display: grid;
+  justify-items: start;
+  text-align: left;
+  line-height: 1.2;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 360ms ease, transform 360ms ease;
+}
+
+.messpunkt.da {
+  opacity: 1;
+  transform: none;
+}
+
+.messpunkt.rechts {
+  left: auto;
+  right: 0;
+  justify-items: end;
+  text-align: right;
+}
+
+.messpunkt[data-zone="haare"] { --hoehe: 13%; --weite: 38%; }
+.messpunkt[data-zone="augen"] { --hoehe: 38.2%; --weite: 39%; }
+.messpunkt[data-zone="haut"] { --hoehe: 47%; --weite: 41%; }
+.messpunkt[data-zone="lippen"] { --hoehe: 57.5%; --weite: 46%; }
+
+.messpunkt i {
+  position: relative;
+  width: 100%;
+  height: 1px;
+  margin-bottom: 0.45rem;
+  background: var(--gold);
+}
+
+.messpunkt i::after {
+  content: "";
+  position: absolute;
+  right: -0.45rem;
+  top: -0.45rem;
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 50%;
+  background: var(--farbe);
+  border: 2px solid var(--weiss);
+  box-shadow: 0 0 0 1px var(--gold), var(--schatten-leicht);
+}
+
+.messpunkt.rechts i::after {
+  right: auto;
+  left: -0.45rem;
+}
+
+.messwert {
+  display: grid;
+  padding: 0.3rem 0.6rem 0.35rem;
+  border: 1px solid rgba(197, 160, 89, 0.55);
+  border-radius: var(--rund-klein);
+  background: var(--espresso);
   color: var(--weiss);
 }
 
-.versprechen.dunkel .claim {
-  margin: 0 0 0.5rem;
+.messwert b {
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.messwert small {
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--sand);
+}
+
+.messstrahl {
+  position: absolute;
+  left: 14%;
+  right: 14%;
+  top: 0;
+  height: 22%;
+  opacity: 0;
+  background: linear-gradient(180deg, rgba(255, 246, 220, 0), rgba(255, 246, 220, 0.5));
+  border-bottom: 2px solid var(--gold);
+  pointer-events: none;
+}
+
+.buehne[data-phase="messen"] .messstrahl {
+  animation: messstrahl 2.6s ease-in-out both;
+}
+
+@keyframes messstrahl {
+  0% { transform: translateY(0); opacity: 0; }
+  12%, 80% { opacity: 1; }
+  100% { transform: translateY(300%); opacity: 0; }
+}
+
+.dunkel .buehne-text {
+  min-height: 1.6em;
+  margin: 1rem 0 0.7rem;
   font-family: var(--serif);
-  font-style: italic;
-  font-size: 1.18rem;
-  line-height: 1.3;
+  font-size: 1.12rem;
+  color: var(--weiss);
+}
+
+.buehne-farben {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.6rem;
+  width: min(100%, 21rem);
+  margin: 0 auto 1rem;
+  padding: 0;
+}
+
+.buehne-farben li {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  color: var(--sand);
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 420ms ease, transform 420ms ease;
+}
+
+.buehne-farben li.da {
+  opacity: 1;
+  transform: none;
+}
+
+.buehne-farben li span:first-child {
+  height: 2.6rem;
+  border-radius: var(--rund-klein);
+  background: var(--farbe);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+}
+
+.buehne-wahl {
+  display: flex;
+  justify-content: center;
+  gap: 0.2rem;
+}
+
+.dunkel .buehne-wahl button {
+  min-height: 2.75rem;
+  padding: 0.3rem 0.8rem;
+  border: 0;
+  background: transparent;
+  font-size: 0.86rem;
+  color: var(--sand);
+}
+
+.dunkel .buehne-wahl button[aria-pressed="true"] {
+  color: var(--gold);
+  text-decoration: underline;
+  text-underline-offset: 0.4em;
+}
+
+/* Szenen unter dem Einstieg */
+
+.szene {
+  padding: clamp(2.8rem, 9vw, 4.2rem) 0 0;
+}
+
+.szene h2 {
+  max-width: 17ch;
+  font-size: clamp(2rem, 8vw, 2.9rem);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+.szene-lead {
+  margin-bottom: 1.1rem;
+  font-size: 1.12rem;
+}
+
+.szene-dunkel {
+  margin-top: clamp(2.8rem, 9vw, 4.2rem);
+  margin-inline: calc(50% - 50vw);
+  padding: clamp(2.6rem, 9vw, 4rem) max(var(--rand), calc(50vw - 21rem));
+}
+
+.dunkel .szene-text {
+  color: var(--sand);
+}
+
+/* Augentest: zwei gleiche Farben vor verschiedenem Grund */
+
+.augentest {
+  --gleich: #b08d78;
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  height: clamp(11rem, 48vw, 17rem);
+  overflow: hidden;
+  border-radius: var(--rund-gross);
+  box-shadow: var(--schatten);
+}
+
+.augentest-seite {
+  display: grid;
+  place-items: center;
+  background: #2b140c;
+}
+
+.augentest-seite + .augentest-seite {
+  background: #fdeeda;
+}
+
+.augentest-seite i {
+  width: 42%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--gleich);
+}
+
+.augentest-bruecke {
+  position: absolute;
+  left: 25%;
+  right: 25%;
+  top: 50%;
+  height: 26%;
+  transform: translateY(-50%) scaleX(0);
+  background: var(--gleich);
+  transition: transform 900ms cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+
+.geloest .augentest-bruecke {
+  transform: translateY(-50%) scaleX(1);
+}
+
+.antworten {
+  display: grid;
+  grid-template-columns: 1fr 1.5fr 1fr;
+  gap: 0.6rem;
+  margin-top: 0.9rem;
+}
+
+.antworten .knopf {
+  padding-inline: 0.5rem;
+}
+
+.antworten .knopf[aria-pressed="true"] {
+  border-color: var(--espresso);
+  background: var(--espresso);
+  color: var(--weiss);
+}
+
+.loesung {
+  margin-top: 1.3rem;
+  animation: erscheinen 500ms ease both 350ms;
+}
+
+.loesung h3 {
+  font-size: 1.6rem;
+}
+
+.probe {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+  margin-top: 1.8rem;
+  padding-top: 1.6rem;
+  border-top: 1px solid var(--sand);
+}
+
+.probe p {
+  margin: 0;
+}
+
+/* Raumlicht: Foto und Lichtfoto nebeneinander */
+
+.licht-vergleich {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.9rem;
+}
+
+.licht-vergleich figure {
+  margin: 0;
+}
+
+.licht-bild {
+  overflow: hidden;
+  border-radius: var(--rund);
+  background: var(--wand, #d9cdbf);
+}
+
+.fest .licht-bild {
+  box-shadow: 0 0 0 2px var(--gold);
+}
+
+.licht-vergleich figcaption {
+  display: grid;
+  gap: 0.25rem;
+  margin-top: 0.7rem;
+  font-weight: 600;
+}
+
+.licht-wert {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.92rem;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: var(--sand);
+}
+
+.licht-wert::before {
+  content: "";
+  width: 1.3rem;
+  height: 1.3rem;
+  border-radius: 50%;
+  background: var(--farbe);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+}
+
+.licht-steuer {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 1.5rem;
+}
+
+.licht-steuer strong {
   color: var(--gold);
 }
 
-.versprechen.dunkel .saeule-text {
+.licht-regler {
+  width: 100%;
+  height: 2.75rem;
+  margin: 0 0 1rem;
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.licht-regler::-webkit-slider-runnable-track {
+  height: 0.8rem;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ff9d3c, #ffc98a, #ffffff, #cfe0f5, #86a9dd);
+}
+
+.licht-regler::-moz-range-track {
+  height: 0.8rem;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ff9d3c, #ffc98a, #ffffff, #cfe0f5, #86a9dd);
+}
+
+.licht-regler::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 2rem;
+  height: 2rem;
+  margin-top: -0.6rem;
+  border: 3px solid var(--espresso);
+  border-radius: 50%;
+  background: var(--weiss);
+  box-shadow: 0 0 0 2px var(--gold);
+}
+
+.licht-regler::-moz-range-thumb {
+  width: 1.7rem;
+  height: 1.7rem;
+  border: 3px solid var(--espresso);
+  border-radius: 50%;
+  background: var(--weiss);
+  box-shadow: 0 0 0 2px var(--gold);
+}
+
+.belege {
+  list-style: none;
+  display: grid;
+  gap: 1.3rem;
+  margin: 2rem 0 0;
+  padding: 1.6rem 0 0;
+  border-top: 1px solid rgba(197, 160, 89, 0.45);
+}
+
+.belege h3 {
+  margin-bottom: 0.25rem;
+}
+
+.dunkel .belege p {
   margin: 0;
   color: var(--sand);
 }
 
-.weg {
-  margin: 2.6rem 0 0.3rem;
-  text-align: center;
-}
-
-.weg h2 {
-  margin-bottom: 0.2rem;
-  font-size: clamp(1.85rem, 4.5vw, 2.45rem);
-  letter-spacing: -0.02em;
-}
+/* Der Weg: die Linie wächst mit jedem Schritt, der ins Bild kommt */
 
 .schritte {
   list-style: none;
   counter-reset: schritt;
-  display: grid;
-  gap: 0;
-  margin: 0.4rem 0 1.5rem;
+  margin: 1.4rem 0 2rem;
   padding: 0;
 }
 
-.schritte li {
+.schritte > li {
   counter-increment: schritt;
+  position: relative;
   display: grid;
-  grid-template-columns: 3rem 1fr;
-  column-gap: 0.9rem;
-  align-items: start;
-  padding: 1.15rem 0.2rem;
-  border-bottom: 1px solid var(--sand);
+  gap: 0.2rem;
+  padding: 0.35rem 0 1.9rem 4rem;
 }
 
-.schritte li:last-child {
-  border-bottom: 0;
-}
-
-.schritte li::before {
-  content: counter(schritt, decimal-leading-zero);
-  grid-row: span 2;
+.schritte > li::before {
+  content: counter(schritt);
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 2.7rem;
+  height: 2.7rem;
+  border: 1px solid var(--gold);
+  border-radius: 50%;
   font-family: var(--serif);
-  font-size: 1.9rem;
-  line-height: 1;
+  font-size: 1.25rem;
+  background: var(--alabaster);
   color: var(--cocoa);
+  transition: background-color 500ms ease, color 500ms ease;
+}
+
+.schritte > li.da::before {
+  background: var(--espresso);
+  color: var(--gold);
+}
+
+.schritte > li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 1.35rem;
+  top: 2.7rem;
+  bottom: 0;
+  width: 1px;
+  background: var(--gold);
+  transform: scaleY(0);
+  transform-origin: top;
+  transition: transform 900ms ease 250ms;
+}
+
+.schritte > li.da::after {
+  transform: scaleY(1);
 }
 
 .schritte strong {
   font-family: var(--serif);
   font-size: 1.4rem;
   font-weight: 500;
+  line-height: 1.25;
 }
 
 .schritte span {
   color: var(--text-leise);
+}
+
+/* Weg in der Mappe */
+
+.weg-leiste {
+  list-style: none;
+  display: flex;
+  gap: 0.4rem;
+  margin: 0.7rem 0 0;
+  padding: 0;
+  counter-reset: weg;
+}
+
+.weg-leiste li {
+  counter-increment: weg;
+  flex: 1;
+  padding-top: 0.45rem;
+  border-top: 3px solid var(--sand);
+  font-size: 0.84rem;
+  color: var(--text-leise);
+}
+
+.weg-leiste li::before {
+  content: counter(weg) " ";
+}
+
+.weg-leiste li.erledigt {
+  border-color: var(--espresso);
+}
+
+.weg-leiste li[aria-current] {
+  border-color: var(--gold);
+  font-weight: 600;
+  color: var(--espresso);
+}
+
+/* Auswertung: die eigenen Aufnahmen im Messlicht und was mit ihnen geschieht */
+
+.messung {
+  margin-top: 1.4rem;
+  padding-top: 1.4rem;
+  border-top: 1px solid var(--sand);
+  text-align: left;
+}
+
+.messung-bilder {
+  list-style: none;
+  display: flex;
+  justify-content: center;
+  gap: 0.6rem;
+  margin: 0 0 1.4rem;
+  padding: 0;
+}
+
+.messung-bilder li {
+  position: relative;
+  flex: 0 1 6.5rem;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border-radius: var(--rund-mittel);
+  background: var(--wash);
+}
+
+.messung-bilder img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.messung-bilder li::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(255, 246, 220, 0) 55%, rgba(255, 246, 220, 0.65) 99%, var(--gold) 99%);
+  transform: translateY(-100%);
+  animation: messlicht 3.2s ease-in-out infinite;
+  animation-delay: calc(var(--i, 0) * 450ms);
+}
+
+@keyframes messlicht {
+  0% { transform: translateY(-100%); }
+  70%, 100% { transform: translateY(101%); }
+}
+
+.messung-schritte {
+  display: grid;
+  gap: 0.7rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.messung-schritte li {
+  display: grid;
+  grid-template-columns: 5.2rem 1fr;
+  gap: 0.6rem;
+}
+
+.messung-schritte strong {
+  font-family: var(--serif);
+  font-size: 1.1rem;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.messung-schritte span {
+  color: var(--text-leise);
+}
+
+/* Herleitung im Ergebnis: vier nummerierte Karten */
+
+.ergebnis {
+  counter-reset: herleitung;
+}
+
+.herleitung {
+  margin: 2.2rem 0 1.1rem;
+}
+
+.nummer {
+  counter-increment: herleitung;
+}
+
+.nummer::before {
+  content: counter(herleitung) ". ";
+}
+
+.ableitung {
+  list-style: none;
+  margin: 0.6rem 0 1.1rem;
+  padding: 0;
+}
+
+.ableitung:empty {
+  display: none;
+}
+
+.ableitung-knopf {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0.9rem;
+  width: 100%;
+  padding: 0.7rem 0;
+  border: 0;
+  border-bottom: 1px solid var(--sand);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+
+.ableitung-knopf .punkt-farbe {
+  width: 3rem;
+  height: 3rem;
+}
+
+.ableitung-knopf .liste-titel,
+.ableitung-knopf .liste-text {
+  display: block;
+}
+
+/* Enthüllung: erst die gemessenen Töne, dann die Farben daraus */
+
+.premiere {
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  max-height: 100%;
+  margin: 0;
+  padding: 1rem var(--rand);
+  border: 0;
+  overflow: auto;
+  background-image: radial-gradient(90% 60% at 50% 40%, rgba(197, 160, 89, 0.26), rgba(197, 160, 89, 0));
+}
+
+.premiere[open] {
+  display: grid;
+  place-items: center;
+}
+
+.premiere::backdrop {
+  background: var(--espresso);
+}
+
+.dunkel .premiere-zu {
+  position: absolute;
+  right: 0.6rem;
+  top: calc(0.6rem + env(safe-area-inset-top));
+  min-height: 2.75rem;
+  padding: 0.4rem 0.9rem;
+  border: 0;
+  background: transparent;
+  color: var(--sand);
+}
+
+.premiere-inhalt {
+  display: grid;
+  justify-items: center;
+  width: min(100%, 30rem);
+  text-align: center;
+}
+
+.dunkel.premiere h2 {
+  margin-bottom: 1.6rem;
+  font-size: clamp(2.3rem, 10vw, 3.6rem);
+  line-height: 1.02;
+  outline: none;
+}
+
+.premiere-zonen {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.3rem 2rem;
+  margin: 0;
+  padding: 0;
+}
+
+.premiere-zonen li {
+  display: grid;
+  justify-items: center;
+  font-family: var(--serif);
+  font-size: 1.15rem;
+  animation: tonring 800ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i) * 450ms + 500ms);
+}
+
+.premiere-zonen .ring::after {
+  box-shadow: 0 0 0 4px var(--espresso);
+}
+
+@keyframes tonring {
+  from { opacity: 0; transform: scale(0.5); }
+  to { opacity: 1; transform: none; }
+}
+
+.premiere .farbreihe {
+  width: 100%;
+}
+
+.premiere[data-phase="messen"] :is(.farbreihe, .wirkung, .haupt-hell),
+.premiere[data-phase="farben"] .premiere-zonen {
+  display: none;
+}
+
+.premiere[data-phase="farben"] :is(h2, .wirkung, .haupt-hell) {
+  animation: erscheinen 700ms ease both;
+}
+
+/* Farbmessung ohne Farbpass: die gemessene Farbe wird groß gezeigt */
+
+.scanner-dialog.nur-messen .scanner-ergebnis {
+  border-top: 1.1rem solid var(--gemessen, transparent);
+}
+
+.scanner-dialog.nur-messen #scan-treffer {
+  display: none;
+}
+
+@media (max-width: 26rem) {
+  .kopf:has(#installieren:not([hidden])) .marke-zusatz {
+    display: none;
+  }
+}
+
+@media (min-width: 44rem) {
+  .belege {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .probe {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
 }
 
 .guide-liste {
@@ -1898,7 +2544,7 @@ body.app-modus main {
   gap: 2px;
   width: 100%;
   height: 0.6rem;
-  margin-top: 0.3rem;
+  margin: 0.3rem 0 1.1rem;
 }
 
 .spektrum-ton {
@@ -1927,7 +2573,7 @@ body.app-modus main {
 }
 
 .zone-beschriftung {
-  margin: 1.5rem 0 0;
+  margin: 0.4rem 0 0;
   font-size: 0.74rem;
 }
 
@@ -2042,8 +2688,8 @@ body.app-modus main {
 .warum-text {
   margin: 0;
   font-family: var(--serif);
-  font-size: 1.2rem;
-  line-height: 1.5;
+  font-size: 1.1rem;
+  line-height: 1.55;
 }
 
 /* Farben: Scanner und Vorsicht */
@@ -2947,30 +3593,6 @@ button.anprobe-knopf:active {
   font-size: 0.88rem;
   text-align: center;
   color: var(--text-leise);
-}
-
-@media (min-width: 44rem) {
-  .saeulen {
-    grid-template-columns: repeat(3, 1fr);
-    gap: 1.5rem;
-    align-items: start;
-  }
-
-  .schritte {
-    grid-template-columns: repeat(3, 1fr);
-    column-gap: 1.6rem;
-  }
-
-  .schritte li {
-    grid-template-columns: 1fr;
-    row-gap: 0.6rem;
-    border-bottom: 0;
-    border-top: 1px solid var(--sand);
-  }
-
-  .schritte li::before {
-    grid-row: auto;
-  }
 }
 
 @media (min-width: 44rem) {

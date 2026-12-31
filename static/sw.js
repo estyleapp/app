@@ -2,7 +2,7 @@
 // Aufnahmen, die Warteschlange und Ergebnisdateien laufen nicht hierüber: Ergebnisse legt die
 // Seite selbst in der Cache Storage und in IndexedDB ab.
 
-const VERSION = "2026-12-30";
+const VERSION = "2026-12-31";
 const CACHE_NAME = `estyle-huelle-${VERSION}`;
 const BASIS = "/app";
 const APP_HUELLE = [
@@ -13,6 +13,7 @@ const APP_HUELLE = [
   `${BASIS}/js/api.js`,
   `${BASIS}/js/logik.js`,
   `${BASIS}/js/scanner.js`,
+  `${BASIS}/js/start.js`,
   `${BASIS}/js/profi.js`,
   `${BASIS}/js/profikamera.js`,
   `${BASIS}/manifest.webmanifest`,
@@ -39,7 +40,7 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
-      .then((cache) => cache.addAll(APP_HUELLE))
+      .then((cache) => cache.addAll(APP_HUELLE.map((pfad) => new Request(pfad, { cache: "reload" }))))
       .then(() => self.skipWaiting()),
   );
 });
@@ -61,7 +62,8 @@ self.addEventListener("activate", (event) => {
 
 function frischOderGespeichert(event, ersatz) {
   const anfrage = event.request;
-  const antwort = fetch(anfrage)
+  // „no-cache": beim Server nachfragen, damit nach einem Update nie alte und neue Module zusammentreffen
+  const antwort = fetch(anfrage, { cache: "no-cache" })
     .then((netz) => {
       if (netz.ok) {
         const kopie = netz.clone();

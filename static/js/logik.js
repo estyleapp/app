@@ -234,7 +234,7 @@ function haarAnsicht(haare) {
 function zonenAnsicht(zone) {
   return {
     zone: zone.zone,
-    text: zone.text,
+    text: zone.sicher ? zone.text || "" : [zone.text, "noch unsicher"].filter(Boolean).join(", "),
     farbe: farbe(zone.hex),
     sicher: Boolean(zone.sicher),
     beschriftung: zone.beschriftung || "",
@@ -242,18 +242,64 @@ function zonenAnsicht(zone) {
   };
 }
 
-function achsenAnsicht(a) {
+// Was jedes Merkmal bedeutet. Gilt, wenn das Ergebnis selbst keine Erklärung oder Skala mitbringt.
+// „stufen" sind die drei Klassen der Farbanalyse, von links nach rechts.
+const MERKMALE = Object.freeze({
+  Temperatur: {
+    bedeutung: "Zeigt, ob warme oder kühle Farben zu deiner Haut und deinen Haaren passen.",
+    enden: ["kühl", "warm"],
+    stufen: [/kühl/, /neutral|mittel/, /warm/],
+    skala: ["#7F9DB9", "#CDBFB4", "#D08A4E"],
+  },
+  Helligkeit: {
+    bedeutung: "Zeigt, wie hell oder tief Haut, Haare und Augen zusammen wirken.",
+    enden: ["tief", "hell"],
+    stufen: [/tief|dunkel/, /mittel|neutral/, /hell/],
+    skala: ["#4A3426", "#A98B74", "#F1E3D3"],
+  },
+  Klarheit: {
+    bedeutung: "Zeigt, ob dir eher sanfte oder eher leuchtende Farben stehen.",
+    enden: ["gedämpft", "klar"],
+    stufen: [/gedämpft|weich/, /mittel|neutral/, /klar/],
+    skala: ["#B59A98", "#C46A72", "#D8253F"],
+  },
+  Kontrast: {
+    bedeutung: "Zeigt den Abstand zwischen deinem hellsten und deinem dunkelsten Merkmal.",
+    enden: ["niedrig", "hoch"],
+    stufen: [/niedrig|gering/, /mittel/, /hoch|stark/],
+    skala: ["#D9CBBE", "#A08D80", "#2C1E16"],
+  },
+});
+
+/** „stand" ist das gleichnamige Merkmal aus dem Quality Gate: Was dort offen ist, zeigt die
+ * Farbsignatur nicht als festen Wert. */
+function achsenAnsicht(a, stand) {
+  const wissen = MERKMALE[a.achse];
+  const skala = (a.skala || []).filter(farbe);
+  const eigene = !skala.length && wissen; // Skala der App: drei Blöcke, der Punkt zeigt die Klasse
+  const einschätzung = Boolean(stand && stand.status.includes("Einschätzung"));
+  const offen = Boolean(a.offen) || Boolean(stand && !stand.sicher && !einschätzung);
+  const stufe = eigene && !offen ? wissen.stufen.findIndex((muster) => muster.test(a.wert)) : -1;
+  const gemessen = typeof a.position === "number" ? Math.min(1, Math.max(0, a.position)) : null;
   return {
     achse: a.achse,
     wert: a.wert,
-    offen: Boolean(a.offen),
-    marke: a.marke || null,
-    bedeutung: a.bedeutung || "",
-    position: typeof a.position === "number" ? Math.min(1, Math.max(0, a.position)) : null,
-    enden: a.enden || ["", ""],
-    skala: (a.skala || []).filter(farbe),
-    blöcke: Boolean(a.bloecke),
+    offen,
+    marke: a.marke || (einschätzung ? stand.status : null),
+    bedeutung: a.bedeutung || (wissen ? wissen.bedeutung : ""),
+    position: eigene ? (stufe < 0 ? null : (stufe + 0.5) / 3) : offen ? null : gemessen,
+    enden: eigene ? wissen.enden : a.enden || ["", ""],
+    skala: eigene ? wissen.skala : skala,
+    blöcke: eigene ? true : Boolean(a.bloecke),
   };
+}
+
+function achsenListe(z) {
+  const stände = (z.messstand && z.messstand.merkmale) || [];
+  return (z.color_dna || []).map((a) => {
+    const m = stände.find((x) => x.merkmal === a.achse);
+    return achsenAnsicht(a, m && { status: String(m.status || ""), sicher: Boolean(m.sicher) });
+  });
 }
 
 function vorsichtAnsicht(v) {
@@ -337,6 +383,46 @@ function hexAusRgb(rgb) {
   return "#" + rgb.map((k) => Math.round(Math.min(255, Math.max(0, k))).toString(16).padStart(2, "0")).join("").toUpperCase();
 }
 
+// --- Raumlicht und Lichtfoto als Rechenbeispiel (Startseite) -----------------------------
+
+const linear = (k) => (k / 255 > 0.04045 ? ((k / 255 + 0.055) / 1.055) ** 2.4 : k / 255 / 12.92);
+const srgb = (x) => 255 * (x > 0.0031308 ? 1.055 * x ** (1 / 2.4) - 0.055 : 12.92 * x);
+const kanäle = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+
+// Lichtfarben als Verstärkung je Kanal (linear), von Kerzenschein über Tageslicht bis Schatten
+const LICHTER = [
+  { bis: 0.2, name: "Kerzenschein", farbe: [1.3, 0.82, 0.42] },
+  { bis: 0.42, name: "Warme Lampe", farbe: [1.16, 0.92, 0.66] },
+  { bis: 0.62, name: "Tageslicht", farbe: [1, 1, 1] },
+  { bis: 0.84, name: "Bewölkter Himmel", farbe: [0.88, 0.98, 1.16] },
+  { bis: 1, name: "Blauer Schatten", farbe: [0.7, 0.92, 1.36] },
+];
+
+/** Raumlicht an der Stelle 0 bis 1: Name der Lage und fließend gemischte Lichtfarbe. */
+export function raumlicht(stelle) {
+  const lage = Math.min(1, Math.max(0, stelle)) * (LICHTER.length - 1);
+  const i = Math.min(LICHTER.length - 2, Math.floor(lage));
+  const farbe = LICHTER[i].farbe.map((k, n) => k + (LICHTER[i + 1].farbe[n] - k) * (lage - i));
+  return { name: LICHTER.find((l) => stelle <= l.bis).name, farbe };
+}
+
+/** Farbe, wie eine Kamera ohne Weißabgleich sie unter diesem Licht aufnimmt. */
+export function unterLicht(hex, licht) {
+  return hexAusRgb(kanäle(hex).map((k, i) => srgb(linear(k) * licht[i])));
+}
+
+/** Lichtfoto: Bild mit Raum- und Display-Licht minus Bild nur mit Raumlicht (linear gerechnet).
+ * Übrig bleibt die Farbe unter dem weißen Display-Licht. */
+export function lichtfotoFarbe(hex, licht) {
+  return hexAusRgb(
+    kanäle(hex).map((k, i) => {
+      const nurRaum = linear(k) * licht[i];
+      const mitDisplay = linear(k) * (licht[i] + 1);
+      return srgb(mitDisplay - nurRaum);
+    }),
+  );
+}
+
 function polar(x, y) {
   const winkel = Math.atan2(y, x);
   return [Math.hypot(x, y), winkel < 0 ? winkel + 2 * Math.PI : winkel];
@@ -410,6 +496,23 @@ export function messeFeld({ daten }) {
   if (mittel < SCAN_DUNKEL) return { farbe: null, hinweis: "Zu dunkel – mehr Licht, bitte." };
   if (mittel > SCAN_HELL) return { farbe: null, hinweis: "Zu hell – weniger direktes Licht, bitte." };
   return { farbe: hexAusRgb([r / anzahl, g / anzahl, b / anzahl]), hinweis: null };
+}
+
+const GRAU = 7; // darunter hat eine Farbe keinen erkennbaren Farbton
+
+/** Beschreibt eine gemessene Farbe in Worten, mit den Grenzen der Farbanalyse (axes_from_lab). */
+export function beschreibeFarbe(hex) {
+  const [l, a, b] = labAusHex(hex);
+  const [kraft, winkel] = polar(a, b);
+  const ton = winkel / GRAD;
+  const temperatur = kraft < GRAU ? "neutral" : ton >= 10 && ton <= 110 ? "warm" : ton >= 150 && ton <= 320 ? "kühl" : "neutral";
+  const helligkeit = l >= 70 ? "hell" : l <= 35 ? "tief" : "mittelhell";
+  const klarheit = kraft >= 45 ? "leuchtend" : kraft <= 20 ? "gedämpft" : "mittelkräftig";
+  return { temperatur, helligkeit, klarheit, text: `${groß(temperatur)}, ${helligkeit} und ${klarheit}.` };
+}
+
+export function groß(wort) {
+  return wort ? wort.charAt(0).toUpperCase() + wort.slice(1) : "";
 }
 
 /** Prüft eine gescannte Farbe gegen die eigenen Kraft- und Alltagsfarben (CIEDE2000). */
@@ -489,7 +592,7 @@ export function farbpassAnsicht(mappe) {
     porträt: z ? z.portrait || null : null,
     anprobe: z ? anprobeAnsicht(z.anprobe) : null,
     qualität: z ? qualitätAnsicht(z.messstand) : null,
-    achsen: z ? (z.color_dna || []).map(achsenAnsicht) : [],
+    achsen: z ? achsenListe(z) : [],
     zonen: z ? (z.zonen || []).map(zonenAnsicht) : [],
     kraftfarben: z ? farbliste(z.kraftfarben) : [],
     alltag: z ? farbliste(z.alltagsfarben) : [],
@@ -512,6 +615,21 @@ export function farbpassAnsicht(mappe) {
     farbwerte: dateien.farbwerte || null,
     erstellt: ergebnis ? ergebnis.erstellt : null,
   };
+}
+
+/** Wo die Kundin auf dem Weg steht: 1 Aufnehmen, 2 Messen, 3 Farbpass. */
+export function wegSchritt(ansicht) {
+  if (ansicht.titel) return 3;
+  return ansicht.arbeitet ? 2 : 1;
+}
+
+/** Die Enthüllung zeigt nur, was wirklich gemessen wurde. Ohne Messwerte oder Farben: keine. */
+export function enthüllung(ansicht) {
+  const zonen = ansicht.zonen.filter((z) => z.farbe);
+  const farben = ansicht.kraftfarben.filter((f) => f.farbe).slice(0, 7);
+  if (ansicht.zustand !== "fertig" || !ansicht.titel || !zonen.length || !farben.length) return null;
+  const töne = zonen.reduce((summe, z) => summe + z.spektrum.length, 0);
+  return { zonen, farben, töne, titel: ansicht.titel, wirkung: ansicht.wirkung || "" };
 }
 
 export function anzahlText(anzahl, grenzen = GRENZEN) {

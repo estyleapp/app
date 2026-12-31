@@ -6,8 +6,11 @@ import {
   GRENZEN,
   anzahlText,
   aufnahmenKnopf,
+  beschreibeFarbe,
+  enthüllung,
   farbDetail,
   farbpassAnsicht,
+  groß,
   kameraFehlerText,
   lädtNach,
   neuStarten,
@@ -15,8 +18,10 @@ import {
   pruefeScan,
   teilweg,
   text,
+  wegSchritt,
 } from "./logik.js";
 import { FarbScanner } from "./scanner.js";
+import { richteStartEin } from "./start.js";
 import { bildfolge, lichtHinweis, ohneFarblicht, packe, profiMetadaten, profiUrteil } from "./profi.js";
 import {
   alsPng,
@@ -52,6 +57,8 @@ const MAX_MELDUNGEN = 6;
 const ART = Object.freeze({ video: "Video", profi: "Lichtfoto" });
 const PROFI_EINREGELN_MS = 1500; // Kamera regelt nach dem Start Belichtung und Weißabgleich ein
 const PROFI_COUNTDOWN = 3;
+const PREMIERE = "estyle-premiere"; // zuletzt enthüllter Farbpass, damit die Enthüllung einmal läuft
+const MESSUNG_BILDER = 4;
 const warte = (ms) => new Promise((fertig) => setTimeout(fertig, ms));
 
 const zustand = {
@@ -74,6 +81,7 @@ const zustand = {
   toast: null,
   scanner: null,
   scanTreffer: null,
+  scanProbe: false,
 };
 const profi = { strom: null, spur: null, takt: null, paket: null, vorschau: null, läuft: false, start: null };
 
@@ -249,6 +257,7 @@ async function legeMappeAn(ereignis) {
 function vergiss() {
   clearTimeout(zustand.abfrage);
   vergissMappe();
+  merkePremiere(null);
   history.replaceState(null, "", location.pathname);
   for (const eintrag of [...zustand.vorschauen.values(), ...zustand.farbpassDateien.values()]) {
     eintrag.then((wert) => wert && URL.revokeObjectURL(wert.url || wert));
@@ -308,6 +317,7 @@ function render() {
   }
   renderAufnahmen(mappe, ansicht);
   renderStand(ansicht);
+  renderWeg(ansicht);
   renderErgebnis(ansicht);
   $("nachlegen").hidden = !lädtNach(mappe, zustand.grenzen);
   $("tab-farbpass").classList.toggle("punkt", ansicht.arbeitet || ansicht.zustand === "veraltet");
@@ -320,6 +330,93 @@ function render() {
     if (ansicht.zustand === "fertig") $("farbwelt").focus({ preventScroll: true });
   }
   zustand.vorherArbeitet = ansicht.arbeitet;
+  zeigePremiere(ansicht);
+}
+
+function renderWeg(ansicht) {
+  const schritt = wegSchritt(ansicht);
+  $("weg-leiste").hidden = schritt === 3;
+  [...$("weg-leiste").children].forEach((punkt, i) => {
+    punkt.classList.toggle("erledigt", i + 1 < schritt);
+    if (i + 1 === schritt) punkt.setAttribute("aria-current", "step");
+    else punkt.removeAttribute("aria-current");
+  });
+}
+
+/** Während der Auswertung: die eigenen Aufnahmen und was mit ihnen geschieht. */
+function renderMessung(arbeitet) {
+  $("messung").hidden = !arbeitet;
+  if (!arbeitet) return $("messung-bilder").replaceChildren();
+  const ids = zustand.mappe.aufnahmen.slice(0, MESSUNG_BILDER).map((a) => a.id);
+  if ($("messung-bilder").dataset.ids === ids.join() && $("messung-bilder").children.length) return;
+  $("messung-bilder").dataset.ids = ids.join();
+  $("messung-bilder").replaceChildren(
+    ...ids.map((id, i) => {
+      const bild = el("img", { alt: "", decoding: "async" });
+      const platz = el("li", { "--i": String(i), hidden: true }, bild);
+      vorschau(id).then((url) => {
+        if (!url) return;
+        bild.onload = () => (platz.hidden = false); // Videos haben keine Vorschau und bleiben weg
+        bild.src = url;
+      });
+      return platz;
+    }),
+  );
+}
+
+// --- Enthüllung --------------------------------------------------------------------------
+
+function premiereGesehen() {
+  try {
+    return localStorage.getItem(PREMIERE);
+  } catch {
+    return null;
+  }
+}
+
+function merkePremiere(erstellt) {
+  try {
+    if (erstellt) localStorage.setItem(PREMIERE, erstellt);
+    else localStorage.removeItem(PREMIERE);
+  } catch {
+    // Ohne Speicher läuft die Enthüllung beim nächsten Öffnen noch einmal.
+  }
+}
+
+/** Beim ersten Öffnen eines neuen Farbpasses: erst die Messwerte, dann die Farben daraus. */
+async function zeigePremiere(ansicht) {
+  const dialog = $("premiere");
+  if (dialog.open || document.hidden || zustand.tab !== "farbpass" || document.querySelector("dialog[open]")) return;
+  const inhalt = enthüllung(ansicht);
+  if (!inhalt || !ansicht.erstellt || premiereGesehen() === ansicht.erstellt) return;
+  merkePremiere(ansicht.erstellt);
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const vorbei = () => !dialog.open;
+  dialog.dataset.phase = "messen";
+  $("premiere-kicker").textContent = "An dir gemessen";
+  $("premiere-titel").textContent =
+    inhalt.töne > inhalt.zonen.length ? `${inhalt.töne} Farbtöne. Alle von dir.` : "Deine eigenen Töne.";
+  $("premiere-wirkung").textContent = inhalt.wirkung;
+  $("premiere-zonen").replaceChildren(
+    ...inhalt.zonen.map((zone, i) => el("li", { "--i": String(i) }, ring(zone), el("span", { text: zone.zone }))),
+  );
+  $("premiere-farben").replaceChildren(...farbfächer(inhalt.farben));
+  dialog.showModal();
+  $("premiere-titel").focus({ preventScroll: true });
+  await warte(1400 + inhalt.zonen.length * 450);
+  if (vorbei()) return;
+  dialog.dataset.phase = "farben";
+  $("premiere-kicker").textContent = "Daraus entsteht";
+  $("premiere-titel").textContent = inhalt.titel;
+  if (navigator.vibrate) navigator.vibrate(12);
+}
+
+function farbfächer(farben) {
+  const mitte = (farben.length - 1) / 2;
+  const abstand = Math.min(30, 102 / Math.max(1, farben.length - 1)); // wenige Farben weiter auffächern
+  return farben.map((f, i) =>
+    el("span", { klasse: "blatt", "--farbe": f.farbe, "--i": String(i), "--winkel": `${(i - mitte) * abstand}deg` }),
+  );
 }
 
 function vorschau(aufnahmeId) {
@@ -397,6 +494,7 @@ function renderStand(ansicht) {
   $("stand-text").textContent = ansicht.beschreibung;
   $("warteanimation").hidden = !ansicht.arbeitet;
   $("warteanimation").classList.add("wartet");
+  renderMessung(ansicht.arbeitet);
   $("warteanimation").style.setProperty("--anteil", "1");
   $("stand-zusatz").hidden = !ansicht.arbeitet;
   $("stand-zusatz").textContent = "Das dauert meist wenige Minuten.";
@@ -477,21 +575,26 @@ function renderErgebnis(ansicht) {
     : "Dein Farbpass";
   $("held-bild").replaceChildren(...(ansicht.porträt ? [bild(ansicht.porträt, "")] : []));
   $("held-bild").hidden = !ansicht.porträt;
-  const reihe = ansicht.kraftfarben.filter((f) => f.farbe).slice(0, 7);
-  const mitte = (reihe.length - 1) / 2;
-  $("farbreihe").replaceChildren(
-    ...reihe.map((f, i) =>
-      el("span", { klasse: "blatt", "--farbe": f.farbe, "--i": String(i), "--winkel": `${(i - mitte) * 17}deg` }),
-    ),
-  );
+  $("farbreihe").replaceChildren(...farbfächer(ansicht.kraftfarben.filter((f) => f.farbe).slice(0, 7)));
   renderQualität(ansicht.qualität);
   $("achsen").replaceChildren(...ansicht.achsen.map(achsenZeile));
-  $("zonen-kicker").textContent =
-    ansicht.basisBilder > 1 ? `Gemessen auf ${ansicht.basisBilder} Aufnahmen` : "Gemessen, nicht geraten";
+  $("achsen").closest("section").hidden = ansicht.achsen.length === 0;
+  $("zonen-kicker").textContent = ansicht.basisBilder > 1 ? `Gemessen auf ${ansicht.basisBilder} Bildern` : "Gemessen";
   $("zonen").replaceChildren(...ansicht.zonen.map(zonenKarte));
+  $("zonen").closest("section").hidden = ansicht.zonen.length === 0;
   renderVertrauen(ansicht);
   $("warum-text").textContent = ansicht.erklärung || "";
-  $("warum-text").closest("section").hidden = !ansicht.erklärung;
+  const begründet = ansicht.kraftfarben.filter((f) => f.farbe && f.begründung).slice(0, 3);
+  $("ableitung").replaceChildren(
+    ...begründet.map((f) =>
+      el(
+        "li",
+        {},
+        el("button", { type: "button", klasse: "ableitung-knopf", bei: { click: () => öffneFarbblatt(f) } }, punkt(f.farbe), textBlock(f.name, f.begründung)),
+      ),
+    ),
+  );
+  $("warum-karte").hidden = !ansicht.erklärung && !begründet.length;
   renderFarben(ansicht);
   renderStyling(ansicht);
   renderMehr(ansicht);
@@ -526,10 +629,6 @@ function renderQualität(q) {
   );
   $("gate-handlung").textContent = q.handlung;
   $("gate-schritt").hidden = !q.handlung;
-}
-
-function groß(wort) {
-  return wort ? wort.charAt(0).toUpperCase() + wort.slice(1) : "";
 }
 
 function skalaVerlauf(achse) {
@@ -592,7 +691,7 @@ function zonenKarte(zone) {
           el(
             "span",
             { klasse: "spektrum-ton", "--farbe": ton.farbe, "--anteil": String(ton.anteil) },
-            ton.anteil >= 0.12 ? el("span", { klasse: "spektrum-anteil", text: `${Math.round(ton.anteil * 100)} %` }) : null,
+            ton.anteil >= 0.24 ? el("span", { klasse: "spektrum-anteil", text: `${Math.round(ton.anteil * 100)} %` }) : null,
           ),
         ),
       )
@@ -750,12 +849,19 @@ function renderAnprobe(ansicht, sichtbar) {
 
 function zeigeScan(messung) {
   const ansicht = zustand.ansicht;
+  $("scanner").style.setProperty("--gemessen", messung.farbe || "transparent");
   $("scan-farbe").style.setProperty("--farbe", messung.farbe || "");
   if (!messung.farbe) {
     $("scanner-titel").textContent = messung.hinweis;
     $("scan-treffer").style.removeProperty("--farbe");
     $("scan-text").textContent = "";
     zustand.scanTreffer = null;
+    return;
+  }
+  if (zustand.scanProbe) {
+    $("scanner-titel").textContent = beschreibeFarbe(messung.farbe).text;
+    $("scan-text").textContent = `Gemessen ${messung.farbe}`;
+    $("scan-hinweis").textContent = `So misst EStyle später auch deine Haut, Augen, Lippen und Haare. ${text("annäherung")}`;
     return;
   }
   const prüfung = pruefeScan(messung.farbe, ansicht.kraftfarben, ansicht.alltag);
@@ -771,8 +877,14 @@ function zeigeScan(messung) {
   zustand.scanTreffer = treffer;
 }
 
-async function öffneScanner() {
+/** „probe": auf der Startseite, ohne Farbpass; beschreibt die Farbe, statt sie zu vergleichen. */
+async function öffneScanner({ probe = false } = {}) {
   const dialog = $("scanner");
+  zustand.scanProbe = probe;
+  dialog.dataset.stufe = "";
+  dialog.classList.toggle("nur-messen", probe);
+  dialog.style.removeProperty("--gemessen");
+  $("scan-farbe").style.removeProperty("--farbe");
   $("scanner-titel").textContent = "Richte den Kreis auf eine einfarbige Stelle.";
   $("scan-text").textContent = "";
   $("scan-hinweis").textContent = "";
@@ -1478,7 +1590,7 @@ async function starteNeu() {
 }
 
 function verbindeOberfläche() {
-  $("beginnen").addEventListener("click", zeigeEinwilligung);
+  for (const id of ["beginnen", "beginnen-unten"]) $(id).addEventListener("click", zeigeEinwilligung);
   $("abbrechen").addEventListener("click", () => zeige("start", "start-titel"));
   $("zustimmung").addEventListener("change", (e) => {
     $("anlegen").disabled = !e.target.checked;
@@ -1516,8 +1628,10 @@ function verbindeOberfläche() {
   });
   $("farbpass-knopf").addEventListener("click", erstelleFarbpass);
   $("neu-starten").addEventListener("click", starteNeu);
-  $("scan-starten").addEventListener("click", öffneScanner);
-  $("held-scan").addEventListener("click", öffneScanner);
+  $("scan-starten").addEventListener("click", () => öffneScanner());
+  $("held-scan").addEventListener("click", () => öffneScanner());
+  $("probe-messen").addEventListener("click", () => öffneScanner({ probe: true }));
+  for (const id of ["premiere-zu", "premiere-weiter"]) $(id).addEventListener("click", () => $("premiere").close());
   $("scan-halten").addEventListener("click", halteScan);
   $("scan-fertig").addEventListener("click", schließeScanner);
   $("scanner-zu").addEventListener("click", schließeScanner);
@@ -1592,6 +1706,7 @@ async function starte() {
   beobachteVerbindung();
   bieteInstallationAn();
   verbindeOberfläche();
+  richteStartEin();
   try {
     const status = await api.status();
     zustand.grenzen = status.grenzen;

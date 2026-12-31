@@ -34,7 +34,7 @@
           <span class="marke-name">EStyle</span>
           <span class="marke-zusatz">by ESKYNA</span>
         </a>
-        <button type="button" class="haupt-hell klein" id="installieren" data-installieren hidden>App installieren</button>
+        <button type="button" class="haupt-hell klein" id="installieren" data-installieren hidden>Installieren</button>
       </div>
     </header>
 
@@ -43,53 +43,133 @@
     <main id="inhalt" tabindex="-1">
       <section class="ansicht start" id="start" aria-labelledby="start-titel">
         <div class="start-held dunkel">
-          <div class="kleeblatt start-marke" aria-hidden="true"></div>
-          <p class="kicker">ESKYNA · EStyle</p>
-          <h1 id="start-titel" tabindex="-1">Dein Farbpass.
-            <span class="held-zeile">Die individuellste Lösung.</span>
+          <p class="kicker">ESKYNA · EStyle Farbpass</p>
+          <h1 id="start-titel" tabindex="-1">Deine Farben.
+            <span class="held-zeile">Gemessen, nicht geschätzt.</span>
           </h1>
-          <p class="triade">Farberkennung, Foto und Auswertung</p>
-          <p class="einleitung leise">
-            EStyle erkennt deine Farben, nimmt sie mit Licht aus deinem Display auf und wertet sie
-            für Kleidung, Make-up, Haare und Schmuck aus.
-          </p>
+          <p class="einleitung leise">EStyle misst Haut, Augen, Lippen und Haare auf deinem Foto. Daraus entsteht dein Farbpass für Kleidung, Make‑up, Haare und Schmuck.</p>
           <p class="start-hinweis" id="start-hinweis" role="status" hidden></p>
           <button type="button" class="haupt-hell gross" id="beginnen">Farbpass beginnen</button>
+
+          <div class="buehne" id="buehne" data-phase="messen">
+            <div class="buehne-fenster" role="img" aria-label="Beispiel: Auf einem gezeichneten Gesicht misst EStyle Haare, Augen, Haut und Lippen. Daraus entstehen passende Farben.">
+              <div class="buehne-bild" id="buehne-bild"></div>
+              <span class="messstrahl"></span>
+              <span class="messpunkt" data-zone="haare"><i></i><span class="messwert"><b>Haare</b><small></small></span></span>
+              <span class="messpunkt rechts" data-zone="augen"><i></i><span class="messwert"><b>Augen</b><small></small></span></span>
+              <span class="messpunkt" data-zone="haut"><i></i><span class="messwert"><b>Haut</b><small></small></span></span>
+              <span class="messpunkt rechts" data-zone="lippen"><i></i><span class="messwert"><b>Lippen</b><small></small></span></span>
+            </div>
+            <p class="buehne-text" id="buehne-text">Vier Bereiche, einzeln gemessen</p>
+            <ul class="buehne-farben" id="buehne-farben">
+              <li><span></span><span></span></li>
+              <li><span></span><span></span></li>
+              <li><span></span><span></span></li>
+            </ul>
+            <div class="buehne-wahl" id="buehne-wahl" role="group" aria-label="Beispiel wählen">
+              <button type="button" data-beispiel="0" aria-pressed="true">Beispiel 1</button>
+              <button type="button" data-beispiel="1" aria-pressed="false">Beispiel 2</button>
+              <button type="button" data-beispiel="2" aria-pressed="false">Beispiel 3</button>
+            </div>
+          </div>
         </div>
 
-        <section class="versprechen dunkel" aria-labelledby="loesung-titel">
-          <p class="kicker">Warum EStyle</p>
-          <h2 id="loesung-titel">Dein Farbpass entsteht aus deinen Farben.</h2>
-          <p class="leise versprechen-lead">Er ordnet dich keiner Jahreszeit zu.</p>
-          <ol class="saeulen">
-            <li>
-              <h3>Farberkennung</h3>
-              <p class="claim">Farberkennung auf dem Stand der Forschung.</p>
-              <p class="saeule-text">Haut, Augen, Lippen und Haare misst EStyle einzeln als Farbspektrum.</p>
-            </li>
-            <li>
-              <h3>Foto</h3>
-              <p class="claim">Das EStyle Lichtfoto holt mehr aus deinem Handy heraus.</p>
-              <p class="saeule-text">Das Display wird zum Licht, die Kamera misst deine Haut. Wenn dein Handy es erlaubt, hält EStyle Weißabgleich und Belichtung fest.</p>
-            </li>
-            <li>
-              <h3>Auswertung</h3>
-              <p class="claim">Du erfährst, warum eine Farbe passt.</p>
-              <p class="saeule-text">Die Auswertung erklärt den Grund, damit du ihn nachvollziehen kannst. Zum Beispiel, warum dir Blau stehen kann und Grün nicht.</p>
-            </li>
-          </ol>
+        <section class="szene" aria-labelledby="erkennung-titel">
+          <p class="kicker">Bestmögliche Farberkennung</p>
+          <h2 id="erkennung-titel">Dein Auge vergleicht. EStyle misst.</h2>
+          <p class="szene-lead">Mach den Test: Welcher Hautton ist heller?</p>
+          <div class="augentest" id="augentest" aria-hidden="true">
+            <span class="augentest-seite"><i></i></span>
+            <span class="augentest-seite"><i></i></span>
+            <span class="augentest-bruecke"></span>
+          </div>
+          <div class="antworten" id="augentest-antworten" role="group" aria-label="Deine Antwort">
+            <button type="button" class="knopf" data-antwort="links" aria-pressed="false">Links</button>
+            <button type="button" class="knopf" data-antwort="gleich" aria-pressed="false">Beide gleich</button>
+            <button type="button" class="knopf" data-antwort="rechts" aria-pressed="false">Rechts</button>
+          </div>
+          <div aria-live="polite">
+            <div class="loesung" id="augentest-loesung" hidden>
+              <h3 id="augentest-titel"></h3>
+              <p id="augentest-text"></p>
+            </div>
+          </div>
+          <div class="probe">
+            <div>
+              <h3>Miss selbst eine Farbe.</h3>
+              <p class="leise">Halte dein Handy auf einen Pullover, eine Wand oder deine Hand. Das Bild bleibt auf deinem Gerät.</p>
+            </div>
+            <button type="button" class="haupt" id="probe-messen">Kamera öffnen</button>
+          </div>
         </section>
 
-        <div class="weg">
-          <p class="kicker">Dein Weg</p>
-          <h2 id="weg-titel">So kommst du zu deinem Farbpass.</h2>
-        </div>
-        <ol class="schritte" aria-labelledby="weg-titel">
-          <li><strong>Aufnehmen</strong><span>Fotografiere bei Tageslicht, nimm ein kurzes Video auf oder nutze das EStyle Lichtfoto.</span></li>
-          <li><strong>Erkennen</strong><span>EStyle schaut sich Haut, Augen, Haare und Lippen auf jeder Aufnahme einzeln an.</span></li>
-          <li><strong>Ansehen</strong><span>Deine Farben für Kleidung, Make-up, Haare und Schmuck, zum Blättern und als Film.</span></li>
-        </ol>
+        <section class="szene szene-dunkel dunkel" aria-labelledby="objektiv-titel">
+          <p class="kicker">Objektiver Farbpass</p>
+          <h2 id="objektiv-titel">Das Lichtfoto rechnet das Raumlicht heraus.</h2>
+          <p class="szene-lead">Verändere das Licht und achte auf die Haut.</p>
+          <div class="licht-vergleich" aria-hidden="true">
+            <figure>
+              <div class="licht-bild" id="licht-foto"></div>
+              <figcaption>Normales Foto <span class="licht-wert" id="licht-foto-wert"></span></figcaption>
+            </figure>
+            <figure class="fest">
+              <div class="licht-bild" id="licht-lichtfoto"></div>
+              <figcaption>EStyle Lichtfoto <span class="licht-wert" id="licht-lichtfoto-wert"></span></figcaption>
+            </figure>
+          </div>
+          <label class="licht-steuer" for="licht-regler"><span>Licht im Raum</span><strong id="licht-name"></strong></label>
+          <input class="licht-regler" id="licht-regler" type="range" min="0" max="100" value="0">
+          <p class="szene-text">Beim Lichtfoto leuchtet dein Display kurz weiß. EStyle nimmt dich mit und ohne dieses Licht auf und zieht beide Bilder voneinander ab. Übrig bleibt deine Haut im bekannten Licht.</p>
+          <p class="klein-text leise">Vereinfachtes Rechenbeispiel. Dein Handy muss dafür den Weißabgleich festhalten können. Kann es das nicht, zählt die Aufnahme als normales Foto.</p>
+          <ul class="belege">
+            <li><h3>Gleiche Regeln für alle</h3><p>Aus denselben Messwerten folgen immer dieselben Farben. Geschmack und Tagesform spielen keine Rolle.</p></li>
+            <li><h3>Keine Schublade</h3><p>EStyle ordnet dich keiner Jahreszeit zu. Dein Farbpass entsteht aus deinen eigenen Tönen.</p></li>
+            <li><h3>Ehrlich, wenn etwas offen ist</h3><p>Lässt sich ein Merkmal nicht sicher messen, steht das in deinem Farbpass.</p></li>
+          </ul>
+        </section>
+
+        <section class="szene" aria-labelledby="weg-titel">
+          <p class="kicker">So läuft es ab</p>
+          <h2 id="weg-titel">Vom Foto zu deinen Farben.</h2>
+          <ol class="schritte">
+            <li><strong>Du nimmst dich auf</strong><span>Ein Foto am Fenster genügt für den Anfang. Das Lichtfoto dauert mit Countdown etwa fünf Sekunden.</span></li>
+            <li><strong>EStyle misst</strong><span>Haut, Augen, Lippen und Haare werden auf jeder Aufnahme einzeln gemessen.</span></li>
+            <li><strong>EStyle prüft</strong><span>Stören Licht oder Blickwinkel, erfährst du, welche Aufnahme fehlt.</span></li>
+            <li><strong>Du siehst deine Farben</strong><span>Meist nach wenigen Minuten. Zu jeder Farbe steht, warum sie zu dir passt.</span></li>
+          </ol>
+          <button type="button" class="haupt gross breit" id="beginnen-unten">Farbpass beginnen</button>
+        </section>
       </section>
+
+      <template id="portraet-vorlage">
+        <svg class="portraet" viewBox="0 0 300 330" aria-hidden="true">
+          <g class="p-haar hinten">
+            <path data-art="lang" d="M150 22C92 22 66 66 68 122c2 50-20 74-12 122 6 34 40 40 94 40s88-6 94-40c8-48-14-72-12-122 2-56-24-100-82-100z"/>
+            <path data-art="locken" d="M150 14c-20-6-42 2-54 16-20 2-36 20-36 40-14 12-18 34-8 50-6 18 2 38 18 46 4 16 20 26 36 24h88c16 2 32-8 36-24 16-8 24-28 18-46 10-16 6-38-8-50 0-20-16-38-36-40-12-14-34-22-54-16z"/>
+            <path data-art="kurz" d="M150 26c-54 0-84 38-84 90 0 34-4 62 2 88 2 8 10 10 18 8h128c8 2 16 0 18-8 6-26 2-54 2-88 0-52-30-90-84-90z"/>
+          </g>
+          <path class="p-hals" d="M124 196h52v58c0 14-52 14-52 0z"/>
+          <path class="p-stoff" d="M20 330c4-46 34-66 76-76 10-2 20-6 28-12 8 22 44 22 52 0 8 6 18 10 28 12 42 10 72 30 76 76z"/>
+          <path class="p-falte" d="M96 254c10 40 30 62 54 76M204 254c-10 40-30 62-54 76"/>
+          <path class="p-haut" d="M150 58c-42 0-62 32-62 74 0 48 28 92 62 92s62-44 62-92c0-42-20-74-62-74z"/>
+          <path class="p-schatten" d="M212 132c0 48-28 92-62 92 26-14 44-52 44-96 0-26-6-46-18-62 24 10 36 36 36 66z"/>
+          <g class="p-haar vorn">
+            <path data-art="lang" d="M150 40c-46 0-74 34-70 104 14-14 24-36 30-62 28 20 66 26 98 16 6 18 8 32 12 46 4-70-24-104-70-104z"/>
+            <path data-art="locken" d="M150 40c-40-4-68 26-66 82 6-16 12-28 22-34 8 4 18 0 22-8 12 8 32 8 44 0 4 8 14 12 22 8 10 6 16 18 22 34 2-56-26-86-66-82z"/>
+            <path data-art="kurz" d="M150 38c-48 0-72 32-68 94 4-10 8-20 10-28h116c2 8 6 18 10 28 4-62-20-94-68-94z"/>
+          </g>
+          <path class="p-braue" d="M107 123c9-7 21-7 30-2M163 121c9-5 21-5 30 2"/>
+          <g class="p-auge">
+            <path class="weiss" d="M107 140c8-10 22-10 30 0-8 8-22 8-30 0zM163 140c8-10 22-10 30 0-8 8-22 8-30 0z"/>
+            <circle class="iris" cx="122" cy="139" r="6.6"/><circle class="iris" cx="178" cy="139" r="6.6"/>
+            <circle class="pupille" cx="122" cy="139" r="2.7"/><circle class="pupille" cx="178" cy="139" r="2.7"/>
+            <path class="lid" d="M106 140c8-11 23-11 32-1M162 139c9-10 24-10 32 1"/>
+          </g>
+          <path class="p-nase" d="M152 142c-1 14-8 24-6 30 2 4 8 4 11 2"/>
+          <path class="p-lippe" d="M128 193c8-7 16-9 22-5 6-4 14-2 22 5-8 11-15 14-22 14s-14-3-22-14z"/>
+          <path class="p-mund" d="M128 193c10 2 34 2 44 0"/>
+        </svg>
+      </template>
 
       <section class="ansicht einwilligung" id="einwilligung" aria-labelledby="einwilligung-titel" hidden>
         <form class="karte" id="einwilligung-formular" novalidate>
@@ -114,6 +194,11 @@
         <header class="app-leiste">
           <p class="kicker" id="app-kicker">Deine Farbpass-Mappe</p>
           <h1 id="mappe-titel" tabindex="-1">Farbpass</h1>
+          <ol class="weg-leiste" id="weg-leiste" aria-label="Dein Weg zum Farbpass">
+            <li>Aufnehmen</li>
+            <li>Messen</li>
+            <li>Farbpass</li>
+          </ol>
         </header>
 
         <section class="tab-bereich" id="bereich-farbpass" role="tabpanel" aria-labelledby="tab-farbpass">
@@ -121,6 +206,16 @@
             <div class="zeichen" id="warteanimation" aria-hidden="true" hidden><span class="zeichen-glanz"></span></div>
             <p class="stand-text" id="stand-text" role="status"></p>
             <p class="leise" id="stand-zusatz" hidden>Das dauert meist wenige Minuten.</p>
+            <div class="messung" id="messung" hidden>
+              <ul class="messung-bilder" id="messung-bilder" aria-hidden="true"></ul>
+              <p class="kicker">Das passiert mit deinen Aufnahmen</p>
+              <ol class="messung-schritte">
+                <li><strong>Finden</strong><span>EStyle sucht Haut, Augen, Lippen und Haare auf jedem Bild.</span></li>
+                <li><strong>Messen</strong><span>Jeder Bereich wird für sich gemessen, mit all seinen Tönen.</span></li>
+                <li><strong>Prüfen</strong><span>Farbstich und Blickwinkel werden geprüft und mehrere Bilder verglichen.</span></li>
+                <li><strong>Ableiten</strong><span>Feste Regeln machen aus den Messwerten deine Farben.</span></li>
+              </ol>
+            </div>
             <div class="benachrichtigung" id="benachrichtigung" hidden>
               <label class="feld-titel" for="email">E-Mail <span class="leise">freiwillig, nur für eine Nachricht, wenn dein Farbpass fertig ist</span></label>
               <input class="feld" id="email" name="email" type="email" maxlength="200" autocomplete="email" inputmode="email" spellcheck="false">
@@ -158,6 +253,42 @@
               </div>
             </section>
 
+            <div class="herleitung">
+              <p class="kicker">Nachvollziehbar</p>
+              <h2>So ist dein Farbpass entstanden.</h2>
+            </div>
+
+            <section class="karte" aria-labelledby="zonen-titel">
+              <p class="kicker nummer" id="zonen-kicker">Gemessen</p>
+              <h2 id="zonen-titel">Das sind deine eigenen Töne.</h2>
+              <p class="leise">Der Kern zeigt die mittlere Farbe, der Ring alle Töne, die EStyle dort gemessen hat.</p>
+              <ul class="zonen" id="zonen"></ul>
+            </section>
+
+            <section class="karte" aria-labelledby="dna-titel">
+              <p class="kicker nummer">Eingeordnet</p>
+              <h2 id="dna-titel">Diese Merkmale ergeben sich daraus.</h2>
+              <ul class="signatur" id="achsen"></ul>
+            </section>
+
+            <section class="karte" id="warum-karte" aria-labelledby="warum-titel">
+              <p class="kicker nummer">Abgeleitet</p>
+              <h2 id="warum-titel">Darum passen diese Farben zu dir.</h2>
+              <ul class="ableitung" id="ableitung"></ul>
+              <p class="warum-text" id="warum-text"></p>
+            </section>
+
+            <section class="karte gate-karte" aria-labelledby="gate-karte-titel">
+              <p class="kicker nummer">Geprüft im EStyle Quality Gate</p>
+              <h2 id="gate-karte-titel">EStyle rät nicht.</h2>
+              <p class="leise">Aus ungeeigneten Bilddaten wäre jedes Ergebnis geraten. EStyle nennt nur, was sich sicher messen lässt.</p>
+              <ul class="gate-liste" id="gate-liste"></ul>
+              <div class="gate-schritt" id="gate-schritt">
+                <p class="kicker">Nächster Schritt</p>
+                <p id="gate-handlung"></p>
+              </div>
+            </section>
+
             <section class="karte nachlegen" id="nachlegen" aria-labelledby="nachlegen-titel" hidden>
               <p class="kicker">Noch eine Aufnahme</p>
               <h2 id="nachlegen-titel">Mehr Licht, ein robusterer Farbpass.</h2>
@@ -168,30 +299,6 @@
               </div>
             </section>
 
-            <section class="karte gate-karte" aria-labelledby="gate-karte-titel">
-              <p class="kicker">EStyle Quality Gate</p>
-              <h2 id="gate-karte-titel">EStyle rät nicht.</h2>
-              <p class="leise">Aus ungeeigneten Bilddaten wäre jedes Ergebnis geraten. EStyle nennt nur, was sich sicher messen lässt.</p>
-              <ul class="gate-liste" id="gate-liste"></ul>
-              <div class="gate-schritt" id="gate-schritt">
-                <p class="kicker">Nächster Schritt</p>
-                <p id="gate-handlung"></p>
-              </div>
-            </section>
-
-            <section class="karte" aria-labelledby="dna-titel">
-              <p class="kicker">Deine Farbsignatur</p>
-              <h2 id="dna-titel">Wo deine Farben liegen.</h2>
-              <ul class="signatur" id="achsen"></ul>
-            </section>
-
-            <section class="karte" aria-labelledby="zonen-titel">
-              <p class="kicker" id="zonen-kicker">Gemessen, nicht geraten</p>
-              <h2 id="zonen-titel">Deine Farben.</h2>
-              <p class="leise">Haut, Augen, Lippen und Haare, jede Fläche als Farbspektrum aus allen gemessenen Tönen.</p>
-              <ul class="zonen" id="zonen"></ul>
-            </section>
-
             <section class="karte vertrauen" aria-labelledby="vertrauen-titel" id="vertrauen">
               <p class="kicker">Warum EStyle</p>
               <h2 id="vertrauen-titel"></h2>
@@ -200,11 +307,6 @@
               <ol class="gruende" id="vertrauen-punkte"></ol>
             </section>
 
-            <section class="karte" aria-labelledby="warum-titel">
-              <p class="kicker">Deine Farblogik</p>
-              <h2 id="warum-titel">Was das für dich heißt.</h2>
-              <p class="warum-text" id="warum-text"></p>
-            </section>
           </div>
         </section>
 
@@ -437,6 +539,18 @@
         <ul class="liste" id="blatt-kombinationen"></ul>
         <p class="leise" id="blatt-grund"></p>
         <button type="button" class="knopf breit" id="blatt-zu">Schließen</button>
+      </div>
+    </dialog>
+
+    <dialog class="premiere dunkel" id="premiere" aria-labelledby="premiere-titel">
+      <button type="button" class="premiere-zu" id="premiere-zu">Überspringen</button>
+      <div class="premiere-inhalt">
+        <p class="kicker" id="premiere-kicker"></p>
+        <h2 id="premiere-titel" tabindex="-1"></h2>
+        <ul class="premiere-zonen" id="premiere-zonen"></ul>
+        <div class="farbreihe" id="premiere-farben" aria-hidden="true"></div>
+        <p class="wirkung" id="premiere-wirkung"></p>
+        <button type="button" class="haupt-hell gross" id="premiere-weiter">Farbpass ansehen</button>
       </div>
     </dialog>
 
