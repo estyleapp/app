@@ -66,8 +66,11 @@ function r2(env) {
 
 function objektUrl(env, key) {
   const bucket = env.BUCKET_NAME || "estyle-data";
+  const jurisdiktion = String(env.R2_JURISDICTION || "").trim();
+  if (!["", "eu", "us", "fedramp"].includes(jurisdiktion)) throw new Error("Invalid R2_JURISDICTION");
+  const suffix = jurisdiktion ? `.${jurisdiktion}` : "";
   const pfad = key.split("/").map(encodeURIComponent).join("/");
-  return new URL(`https://${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com/${bucket}/${pfad}`);
+  return new URL(`https://${env.R2_ACCOUNT_ID}${suffix}.r2.cloudflarestorage.com/${bucket}/${pfad}`);
 }
 
 async function signiere(env, key, methode, headers) {

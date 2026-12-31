@@ -13,6 +13,7 @@ import {
   farbDetail,
   farbpassAnsicht,
   groß,
+  helligkeit,
   helligkeiten,
   kameraFehlerText,
   lädtNach,
@@ -331,7 +332,7 @@ function render() {
   clearTimeout(zustand.abfrage);
   if (ansicht.arbeitet) zustand.abfrage = setTimeout(() => ladeMappe(), ABFRAGE_MS);
   if (zustand.vorherArbeitet && !ansicht.arbeitet) {
-    zeigeToast(ansicht.zustand === "fertig" ? "Dein Farbpass ist fertig." : ansicht.beschreibung);
+    if (ansicht.zustand !== "fertig") zeigeToast(ansicht.beschreibung); // der fertige Farbpass spricht für sich
     if (navigator.vibrate) navigator.vibrate(12);
     wähleTab("farbpass");
     if (ansicht.zustand === "fertig") $("farbwelt").focus({ preventScroll: true });
@@ -406,7 +407,7 @@ async function zeigePremiere(ansicht) {
   $("premiere-titel").textContent =
     inhalt.töne > inhalt.zonen.length ? `${inhalt.töne} Farbtöne. Alle von dir.` : "Deine eigenen Töne.";
   $("premiere-zonen").replaceChildren(
-    ...inhalt.zonen.map((zone, i) => el("li", { "--i": String(i) }, ring(zone), el("span", { text: zone.zone }))),
+    ...inhalt.zonen.map((zone, i) => el("li", { "--i": String(i) }, kugel(zone), el("span", { text: zone.zone }))),
   );
   dialog.showModal();
   window.scrollTo({ top: 0, behavior: "instant" });
@@ -417,7 +418,7 @@ async function zeigePremiere(ansicht) {
     dialog.dataset.phase = "vergleichen";
     $("premiere-kicker").textContent = "Mit dir verglichen";
     $("premiere-titel").textContent = `${inhalt.auswahl.gesamt} Farben.`;
-    füllRaster($("premiere-auswahl"), inhalt.auswahl);
+    füllRad($("premiere-auswahl"), inhalt.auswahl);
     await warte(1300);
     if (vorbei()) return;
     $("premiere-auswahl").classList.add("gewaehlt");
@@ -532,28 +533,65 @@ function renderStand(ansicht) {
   for (const id of ["benachrichtigung", "benachrichtigung-aufnahmen"]) $(id).hidden = !postSichtbar;
 }
 
-// --- Farbtuch: jede eigene Farbe groß neben dem eigenen Gesicht ------------------------------
+// --- Farbtuch: jede eigene Farbe als Seidentuch unter dem eigenen Gesicht --------------------
 
-const tuch = { farben: [], bilder: new Map(), lauf: 0, index: 0 };
+const tuch = { farben: [], lauf: 0, index: 0 };
+const KANTE_OHNE_MESSUNG = 0.92; // Anteil der Bildhöhe: tief genug, um nie ein Kinn zu verdecken
+const KANTE_MAX = 0.96;
+
+/** Wo unter dem Kinn das Tuch beginnen darf (Anteil der Bildhöhe). Die Anprobe-Bilder zeigen
+ * dasselbe Foto mit umgefärbter Kleidung: Die oberste veränderte Zeile liegt immer unter dem Kinn. */
+async function findeTuchkante(anprobe) {
+  const pfade = anprobe && anprobe.ohne && anprobe.farben.length ? [anprobe.ohne.bild, anprobe.farben[0].bild] : [];
+  if (!pfade.length) return KANTE_OHNE_MESSUNG;
+  const BREITE = 96;
+  const HÖHE = 120;
+  try {
+    const [vorher, nachher] = await Promise.all(
+      pfade.map(async (pfad) => {
+        const bitmap = await createImageBitmap((await farbpassDatei(pfad)).blob);
+        const fläche = Object.assign(document.createElement("canvas"), { width: BREITE, height: HÖHE });
+        const stift = fläche.getContext("2d", { willReadFrequently: true });
+        stift.drawImage(bitmap, 0, 0, BREITE, HÖHE);
+        bitmap.close();
+        return stift.getImageData(0, 0, BREITE, HÖHE).data;
+      }),
+    );
+    for (let zeile = 0; zeile < HÖHE; zeile++) {
+      let anders = 0;
+      for (let i = zeile * BREITE * 4; i < (zeile + 1) * BREITE * 4; i += 4) {
+        const abstand = [0, 1, 2].reduce((summe, k) => summe + Math.abs(vorher[i + k] - nachher[i + k]), 0);
+        if (abstand > 45) anders++;
+      }
+      if (anders >= BREITE * 0.05) return Math.min(KANTE_MAX, zeile / HÖHE + 0.02);
+    }
+  } catch {
+    // Bild fehlt oder ist nicht lesbar: vorsichtige Lage
+  }
+  return KANTE_OHNE_MESSUNG;
+}
 
 function renderTuch(ansicht) {
   tuch.lauf++;
   tuch.farben = tuchFarben(ansicht);
-  tuch.bilder = new Map();
   const grund = ansicht.porträt || (ansicht.anprobe && ansicht.anprobe.ohne && ansicht.anprobe.ohne.bild) || null;
-  const rahmen = $("tuch-bild");
-  rahmen.classList.toggle("ohne-bild", !grund);
+  const bühne = $("farbtuch");
+  bühne.classList.toggle("ohne-bild", !grund);
+  const seide = el("div", { klasse: "seide", "aria-hidden": "true" }, el("span"));
   if (grund) {
-    const lege = (pfad) => {
-      if (!tuch.bilder.has(pfad)) tuch.bilder.set(pfad, bild(pfad, ""));
-    };
-    lege(grund);
-    for (const f of tuch.farben) if (f.anprobe) lege(f.anprobe);
-    tuch.grund = grund;
-    rahmen.replaceChildren(...tuch.bilder.values());
+    bühne.style.setProperty("--kante", String(KANTE_OHNE_MESSUNG));
+    $("tuch-bild").replaceChildren(bild(grund, "Dein Porträt"), seide);
+    const kennung = ansicht.erstellt;
+    findeTuchkante(ansicht.anprobe).then((kante) => {
+      if (zustand.ergebnisKennung === kennung) bühne.style.setProperty("--kante", String(kante));
+    });
   } else {
-    // ohne Porträt steht die Farbe neben den gemessenen Tönen
-    rahmen.replaceChildren(...ansicht.zonen.filter((z) => z.farbe).map((z) => el("span", { klasse: "tuch-ring" }, ring(z), el("span", { text: z.zone }))));
+    // ohne Porträt liegen die gemessenen Töne über dem Tuch
+    bühne.style.removeProperty("--kante");
+    $("tuch-bild").replaceChildren(
+      el("div", { klasse: "tuch-kugeln" }, ...ansicht.zonen.filter((z) => z.farbe).map((z) => kugel(z))),
+      seide,
+    );
   }
   $("tuch-wahl").replaceChildren(
     ...tuch.farben.map((f, i) =>
@@ -566,24 +604,23 @@ function renderTuch(ansicht) {
       }),
     ),
   );
-  $("tuch-hinweis").textContent = grund ? "Tippe auf eine Farbe und sieh sie an dir." : "Tippe auf eine Farbe und sieh sie neben deinen Tönen.";
-  document.querySelector(".tuch-fuss").hidden = !tuch.farben.length;
+  $("tuch-fuss").hidden = !tuch.farben.length;
   if (tuch.farben.length) zeigeTuch(0);
 }
 
 function zeigeTuch(index) {
   const f = tuch.farben[index];
   if (!f) return;
+  const wechsel = tuch.index !== index;
   tuch.index = index;
   $("farbtuch").style.setProperty("--tuch", f.farbe);
   $("farbtuch").dataset.schrift = schriftAuf(f.farbe);
-  $("tuch-art").textContent = f.artName;
   $("tuch-name").textContent = f.name;
-  $("tuch-grund").textContent = groß(f.begründung || "");
-  const sichtbar = tuch.bilder.get(f.anprobe) || tuch.bilder.get(tuch.grund);
-  for (const knoten of tuch.bilder.values()) {
-    knoten.classList.toggle("da", knoten === sichtbar);
-    knoten.alt = knoten === sichtbar ? `Dein Gesicht neben der Farbe ${f.name}` : "";
+  $("tuch-art").textContent = f.begründung ? `${f.artName}: ` : f.artName;
+  $("tuch-grund").textContent = f.begründung || "";
+  const seide = $("tuch-bild").querySelector(".seide");
+  if (wechsel && seide && seide.animate && !ruhig()) {
+    seide.animate([{ transform: "translateY(2.2rem) scaleY(0.97)" }, { transform: "none" }], { duration: 900, easing: "cubic-bezier(0.16, 1, 0.3, 1)" });
   }
   [...$("tuch-wahl").children].forEach((knopf, i) => knopf.setAttribute("aria-pressed", String(i === index)));
   const reihe = $("tuch-wahl");
@@ -619,10 +656,28 @@ function verbindeTuch() {
 
 // --- Auswahl: von allen Farben zu den eigenen ------------------------------------------------
 
-function füllRaster(raster, auswahl) {
-  raster.classList.remove("gewaehlt");
-  raster.replaceChildren(
-    ...auswahl.farben.map((f, i) => el("span", { klasse: f.gewählt ? "eigene" : "", "--farbe": f.farbe, "--i": String(i) })),
+const NEUTRALE = 20; // stehen am Ende der Liste und bilden den inneren Kreis
+const KREISE = [0.3, 0.363, 0.426, 0.489]; // Radien der bunten Farben, Anteil der Breite
+
+/** Alle verglichenen Farben als Farbrad: bunte nach Farbton, neutrale innen, in der Mitte die Zahl. */
+function füllRad(rad, auswahl) {
+  rad.classList.remove("gewaehlt");
+  const bunte = auswahl.farben.length - NEUTRALE;
+  rad.replaceChildren(
+    ...auswahl.farben.map((f, i) => {
+      const innen = i >= bunte;
+      const winkel = innen ? ((i - bunte) / NEUTRALE) * 2 * Math.PI : (i / bunte) * 2 * Math.PI;
+      const radius = innen ? 0.225 : KREISE[i % KREISE.length];
+      return el("span", {
+        klasse: f.gewählt ? "eigene" : "",
+        "--farbe": f.farbe,
+        "--i": String(i),
+        "--x": `${(50 + 100 * radius * Math.sin(winkel)).toFixed(2)}%`,
+        "--y": `${(50 - 100 * radius * Math.cos(winkel)).toFixed(2)}%`,
+      });
+    }),
+    el("strong", { klasse: "rad-zahl alle", text: String(auswahl.gesamt) }),
+    el("strong", { klasse: "rad-zahl meine", text: String(auswahl.anzahl) }),
   );
 }
 
@@ -634,7 +689,7 @@ const auswahlBeobachter = new IntersectionObserver(
       target.classList.add("gewaehlt");
     }
   },
-  { threshold: 0.7 },
+  { threshold: 0.6 },
 );
 
 function renderAuswahl(ansicht) {
@@ -642,19 +697,21 @@ function renderAuswahl(ansicht) {
   const anzahl = auswahl ? auswahl.anzahl : ansicht.kraftfarben.length + ansicht.alltag.length;
   $("auswahl").hidden = !anzahl;
   $("auswahl-raster").hidden = !auswahl;
-  $("auswahl-titel").textContent = auswahl ? `${auswahl.gesamt} Farben verglichen. ${anzahl} sind deine.` : `${anzahl} Farben sind deine.`;
+  $("auswahl-titel").replaceChildren(
+    ...(auswahl ? [`${auswahl.gesamt} Farben verglichen.`, ` ${anzahl} sind deine.`] : [`${anzahl} Farben sind deine.`]).map((zeile) => el("span", { text: zeile })),
+  );
   $("auswahl-text").textContent = auswahl
     ? "EStyle hat jede dieser Farben einzeln mit deinen Merkmalen verglichen. Die passendsten bleiben, fast gleiche Töne fallen weg."
     : "Sie passen am besten zu deinen Merkmalen.";
   if (auswahl) {
-    füllRaster($("auswahl-raster"), auswahl);
+    füllRad($("auswahl-raster"), auswahl);
     auswahlBeobachter.observe($("auswahl-raster"));
   }
   $("warum-text").textContent = ansicht.erklärung || "";
   $("warum-karte").hidden = !ansicht.erklärung;
 }
 
-/** Augenmaß gegen Messung. Rechts stehen nur Zahlen aus diesem Farbpass. */
+/** Augenmaß gegen Messung, nur mit Zahlen aus diesem Farbpass, auf einer eigenen Kraftfarbe. */
 function renderUnterschied(ansicht) {
   const töne = anzahlTöne(ansicht.zonen);
   const auswahl = auswahlAnsicht(ansicht);
@@ -662,21 +719,18 @@ function renderUnterschied(ansicht) {
   const farben = [...ansicht.kraftfarben, ...ansicht.alltag].filter((f) => f.farbe);
   const begründet = farben.length > 1 && farben.every((f) => f.begründung);
   const zeilen = [
-    töne ? ["Ein prüfender Blick", String(töne), "Farbtöne einzeln an dir gemessen"] : null,
-    auswahl ? ["Eine von vier Jahreszeiten", String(auswahl.anzahl), `eigene Farben, ausgewählt aus ${auswahl.gesamt}`] : null,
-    begründet ? ["„Das steht dir.“", String(farben.length), "Begründungen, eine zu jeder Farbe"] : null,
-    q && q.sicher ? ["Immer eine Antwort, auch bei schlechtem Licht", `${q.sicher}/${q.gesamt}`, "Merkmale sicher gemessen, der Rest ist offen gekennzeichnet"] : null,
+    töne ? [String(töne), "Farbtöne an dir gemessen", "statt eines prüfenden Blicks"] : null,
+    auswahl ? [String(auswahl.gesamt), "Farben mit dir verglichen", "statt nur vier Jahreszeiten"] : null,
+    begründet ? [String(farben.length), auswahl ? "davon für dich, jede begründet" : "Farben für dich, jede begründet", "statt „Das steht dir“"] : null,
+    q && q.sicher ? [`${q.sicher}/${q.gesamt}`, "Merkmale sicher gemessen", "statt einer Antwort um jeden Preis"] : null,
   ].filter(Boolean);
-  if (q && q.sicher && q.sicher === q.gesamt) zeilen.at(-1)[2] = "Merkmale sicher gemessen";
-  $("unterschied").closest("section").hidden = !zeilen.length;
+  $("unterschied-karte").hidden = !zeilen.length;
+  const stoff = (ansicht.kraftfarben.filter((f) => f.farbe)[1] || farben[0] || {}).farbe;
+  $("unterschied-karte").style.setProperty("--tuch", stoff || "");
+  $("unterschied-karte").dataset.schrift = stoff ? schriftAuf(stoff) : "dunkel";
   $("unterschied").replaceChildren(
-    ...zeilen.map(([blick, zahl, messung]) =>
-      el(
-        "li",
-        {},
-        el("p", { klasse: "nach-blick" }, el("span", { klasse: "seite", text: "Nach Augenmaß" }), blick),
-        el("p", { klasse: "nach-messung" }, el("span", { klasse: "seite", text: "Mit EStyle" }), el("strong", { text: zahl }), el("span", { text: messung })),
-      ),
+    ...zeilen.map(([zahl, messung, statt]) =>
+      el("li", {}, el("strong", { text: zahl }), el("span", { klasse: "messung-wort", text: messung }), el("span", { klasse: "statt-wort", text: statt })),
     ),
   );
 }
@@ -686,19 +740,19 @@ function renderWeiter(ansicht) {
   const metall = ansicht.schmuck && ansicht.schmuck.metalle.find((m) => m.bild);
   const ziele = [
     look && look.bild ? ["Make-up", look.bild, "styling", "makeup-karte", ""] : null,
-    metall ? ["Schmuck", metall.bild, "styling", "schmuck-karte", "frei"] : null,
+    metall ? ["Schmuck", metall.bild, "styling", "schmuck-karte", "frei", metall.farbe] : null,
     ansicht.video ? ["Film", ansicht.porträt, "mehr", "film-titel", "film"] : null,
   ].filter(Boolean);
   $("weiter").hidden = !ziele.length;
   $("weiter-liste").replaceChildren(
-    ...ziele.map(([titel, pfad, tab, ziel, klasse]) =>
+    ...ziele.map(([titel, pfad, tab, ziel, klasse, farbe]) =>
       el(
         "li",
         {},
         el(
           "button",
           { type: "button", klasse: "weiter-knopf", bei: { click: () => springe(tab, ziel) } },
-          el("span", { klasse: `weiter-bild ${klasse}` }, pfad ? bild(pfad, "") : null),
+          el("span", { klasse: `weiter-bild ${klasse}`, "--farbe": farbe || undefined }, pfad ? bild(pfad, "") : null),
           el("span", { klasse: "weiter-titel", text: titel }),
         ),
       ),
@@ -808,46 +862,31 @@ function renderMerkmale(ansicht) {
   $("gate-titel").textContent = q && q.titel ? `${q.titel}.` : "Deine Merkmale.";
   const stand = new Map((q ? q.merkmale : []).map((m) => [m.merkmal, m]));
   $("achsen").replaceChildren(...ansicht.achsen.map((a) => achsenZeile(a, stand.get(a.achse), ansicht.zonen)));
-  $("gate-handlung").textContent = q ? q.handlung : "";
-  $("gate-schritt").hidden = !q || !q.handlung;
+  $("gate-handlung").textContent = q && q.handlung ? `Nächster Schritt: ${q.handlung}` : "";
+  $("gate-handlung").hidden = !q || !q.handlung;
 }
 
-function skalaVerlauf(achse) {
-  const farben = achse.skala;
-  if (!achse.blöcke) return `linear-gradient(90deg, ${farben.join(", ")})`;
-  const teil = 100 / farben.length;
-  return `linear-gradient(90deg, ${farben.map((f, i) => `${f} ${i * teil}% ${(i + 1) * teil}%`).join(", ")})`;
-}
-
+/** Ein Merkmal als Bild: der ganze Bereich, hell umrahmt der eigene. Beim Kontrast stehen der
+ * dunkelste und der hellste gemessene Ton nebeneinander. */
 function achsenZeile(achse, stand, zonen) {
-  // Kontrast: statt der Stufen die gemessenen Helligkeiten selbst
   const punkte = achse.achse === "Kontrast" && !achse.offen ? helligkeiten(zonen) : [];
   const status = stand ? stand.status : achse.marke;
+  const verlauf = achse.skala.length ? `linear-gradient(90deg, ${achse.skala.join(", ")})` : undefined;
   return el(
     "li",
-    { klasse: achse.offen ? "achse offen" : "achse" },
-    el("span", { klasse: "achse-name", text: achse.achse }),
-    el("p", { klasse: "achse-wert", text: achse.offen ? "Noch offen" : groß(achse.wert) }),
+    { klasse: achse.offen ? "merkmal offen" : "merkmal" },
     punkte.length > 1
-      ? el(
-          "div",
-          { klasse: "skala helligkeit", role: "img", "aria-label": `Gemessene Helligkeit von dunkel nach hell: ${punkte.map((p) => p.zone).join(", ")}` },
-          el("span", { klasse: "spanne", "--von": String(punkte[0].lage), "--bis": String(punkte.at(-1).lage) }),
-          ...punkte.map((p) => el("span", { klasse: "skala-punkt farbig", "--pos": String(p.lage), "--farbe": p.farbe })),
-        )
+      ? el("div", { klasse: "merkmal-bild paar-bild", "aria-hidden": "true", "--a": punkte[0].farbe, "--b": punkte.at(-1).farbe }, el("span", { text: punkte[0].zone }), el("span", { text: punkte.at(-1).zone }))
       : el(
           "div",
-          { klasse: "skala", "--skala": achse.skala.length ? skalaVerlauf(achse) : undefined, "aria-hidden": "true" },
-          achse.position === null ? null : el("span", { klasse: "skala-punkt", "--pos": String(achse.position) }),
+          { klasse: "merkmal-bild", "aria-hidden": "true", "--verlauf": verlauf },
+          el("span", { text: achse.enden[0] }),
+          el("span", { text: achse.enden[1] }),
+          achse.position === null ? null : el("i", { klasse: "fenster", "--pos": String(achse.position) }),
         ),
-    el(
-      "div",
-      { klasse: "skala-enden", "aria-hidden": "true" },
-      el("span", { text: punkte.length > 1 ? "dunkel" : achse.enden[0] }),
-      el("span", { text: punkte.length > 1 ? "hell" : achse.enden[1] }),
-    ),
-    el("p", { klasse: "achse-bedeutung", text: achse.bedeutung }),
-    status ? el("p", { klasse: stand && stand.sicher ? "achse-stand sicher" : "achse-stand", text: status }) : null,
+    el("h3", { klasse: "merkmal-wert" }, el("span", { klasse: "merkmal-name", text: `${achse.achse} ` }), achse.offen ? "Noch offen" : groß(achse.wert)),
+    status ? el("p", { klasse: stand && stand.sicher ? "merkmal-stand sicher" : "merkmal-stand", text: status }) : null,
+    el("p", { klasse: "merkmal-text", text: achse.bedeutung }),
   );
 }
 
@@ -874,24 +913,35 @@ function ring(zone, klein = false) {
   });
 }
 
-/** Eine Zeile des Farbcodes: alle Töne einer Zone, so breit wie ihr Anteil. */
-function codeZeile(zone) {
-  const töne = zone.spektrum.length ? zone.spektrum : [{ farbe: zone.farbe, anteil: 1 }];
+/** Eine Kugel nur aus gemessenen Tönen: hell in der Mitte, dunkel am Rand, Fläche nach Anteil. */
+function kugelVerlauf(zone) {
+  const töne = [...(zone.spektrum.length ? zone.spektrum : [{ farbe: zone.farbe, anteil: 1 }])].sort(
+    (a, b) => helligkeit(b.farbe) - helligkeit(a.farbe),
+  );
+  const summe = töne.reduce((s, t) => s + t.anteil, 0) || 1;
+  let fläche = 0;
+  const stufen = töne.map((ton) => {
+    const mitte = Math.sqrt((fläche + ton.anteil / 2) / summe);
+    fläche += ton.anteil;
+    return `${ton.farbe} ${(mitte * 100).toFixed(1)}%`;
+  });
+  return `radial-gradient(circle farthest-side at 50% 50%, ${stufen.join(", ")})`;
+}
+
+function kugel(zone) {
+  return el("span", { klasse: "kugel", "--verlauf": kugelVerlauf(zone), "--farbe": zone.farbe, "aria-hidden": "true" });
+}
+
+function codeZeile(zone, i) {
   return el(
     "li",
-    { klasse: "code-zeile" },
-    el(
-      "div",
-      { klasse: "code-kopf" },
-      el("h3", { klasse: "code-zone", text: zone.zone }),
-      el("span", { klasse: "code-text", text: zone.text }),
-      el("span", { klasse: "code-wert", text: zone.farbe.toUpperCase() }),
-    ),
-    el(
-      "div",
-      { klasse: "code-band", "aria-hidden": "true" },
-      ...töne.map((ton, i) => el("span", { "--farbe": ton.farbe, "--anteil": String(ton.anteil), "--i": String(i) })),
-    ),
+    { "--i": String(i) },
+    kugel(zone),
+    el("h3", { klasse: "code-zone", text: zone.zone }),
+    el("p", { klasse: "code-text", text: [zone.farbe.toUpperCase(), zone.text].filter(Boolean).join(" · ") }),
+    zone.spektrum.length
+      ? el("div", { klasse: "code-band", "aria-hidden": "true" }, ...zone.spektrum.map((ton) => el("span", { "--farbe": ton.farbe, "--anteil": String(ton.anteil) })))
+      : null,
   );
 }
 

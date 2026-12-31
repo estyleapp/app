@@ -669,11 +669,16 @@ export function schriftAuf(hex) {
   return (hell + 0.05) / 0.05 >= 1.05 / (hell + 0.05) ? "dunkel" : "hell";
 }
 
+/** Helligkeit L* einer Farbe von 0 bis 1. */
+export function helligkeit(hex) {
+  return labAusHex(hex)[0] / 100;
+}
+
 /** Gemessene Helligkeit der Zonen (L* von 0 bis 1), von dunkel nach hell. */
 export function helligkeiten(zonen) {
   return zonen
     .filter((z) => z.farbe)
-    .map((z) => ({ zone: z.zone, farbe: z.farbe, lage: labAusHex(z.farbe)[0] / 100 }))
+    .map((z) => ({ zone: z.zone, farbe: z.farbe, lage: helligkeit(z.farbe) }))
     .sort((a, b) => a.lage - b.lage);
 }
 

@@ -1103,14 +1103,10 @@ button,
   color: var(--text-leise);
 }
 
-/* Herleitung im Ergebnis: vier nummerierte Karten */
+/* Ergebnis: nummerierte Abschnitte */
 
 .ergebnis {
   counter-reset: herleitung;
-}
-
-.herleitung {
-  margin: 2.2rem 0 1.1rem;
 }
 
 .nummer {
@@ -1185,10 +1181,6 @@ button,
   font-size: 1.15rem;
   animation: tonring 800ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   animation-delay: calc(var(--i) * 450ms + 500ms);
-}
-
-.premiere-zonen .ring::after {
-  box-shadow: 0 0 0 4px var(--espresso);
 }
 
 @keyframes tonring {
@@ -2085,24 +2077,6 @@ body.app-modus main {
   justify-content: flex-start;
 }
 
-.gate-schritt {
-  padding: 1rem 1.1rem;
-  border-radius: var(--rund-mittel);
-  background: var(--wash);
-}
-
-.gate-schritt .kicker {
-  margin-bottom: 0.3rem;
-}
-
-.gate-schritt p:last-child {
-  margin: 0;
-  font-family: var(--serif);
-  font-size: 1.15rem;
-}
-
-/* Farbsignatur */
-
 .etikett {
   display: inline-block;
   justify-self: center;
@@ -2112,42 +2086,6 @@ body.app-modus main {
   font-weight: 600;
   background: var(--sand);
   color: var(--espresso);
-}
-
-.skala {
-  position: relative;
-  height: 0.7rem;
-  border-radius: 999px;
-  background: var(--skala, var(--sand));
-}
-
-.skala-punkt {
-  position: absolute;
-  top: 50%;
-  left: calc(var(--pos, 0.5) * 100%);
-  width: 1.55rem;
-  height: 1.55rem;
-  margin: -0.775rem 0 0 -0.775rem;
-  border-radius: 50%;
-  background: var(--weiss);
-  box-shadow: var(--schatten-leicht);
-  animation: einblenden 600ms ease both 300ms;
-}
-
-.skala-punkt::after {
-  content: "";
-  position: absolute;
-  inset: 0.4rem;
-  border-radius: 50%;
-  background: var(--espresso);
-}
-
-.skala-enden {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 0.5rem;
-  font-size: 0.8rem;
-  color: var(--text-leise);
 }
 
 /* Gemessene Farben als Ring */
@@ -2185,7 +2123,8 @@ body.app-modus main {
   box-shadow: 0 0 0 2px var(--wash);
 }
 
-/* Farbtuch: das eigene Gesicht, daneben die eigene Farbe, randlos und ohne Verlauf */
+/* Farbtuch: das eigene Porträt randlos, darunter ein Seidentuch in jeder eigenen Farbe. Der Stoff
+   ist ein Graubild aus Licht und Schatten (stoff/seide.webp); mittleres Grau lässt die Farbe rein. */
 
 .app:has(#bereich-farbpass:not([hidden]) #ergebnis:not([hidden])):has(#stand[hidden]) .app-leiste {
   position: absolute;
@@ -2195,145 +2134,126 @@ body.app-modus main {
   clip-path: inset(50%);
 }
 
-.farbtuch {
+.farbtuch,
+.stoffbahn {
   --schrift: #0d0705;
-  position: relative;
-  display: grid;
-  grid-template: "titel" auto "bild" 1fr "fuss" auto / minmax(0, 1fr);
-  align-items: center;
-  min-height: calc(100svh - 4.1rem - env(safe-area-inset-bottom)); /* bis zur Tab-Leiste */
-  margin: 0 calc(50% - 50vw) 0;
-  padding: calc(1.8rem + env(safe-area-inset-top)) max(var(--rand), calc(50vw - 23rem)) 1.6rem;
-  overflow: hidden;
-  text-align: center;
   color: var(--schrift);
-  background-color: var(--tuch, var(--sand));
-  transition: background-color 800ms ease, color 400ms ease;
 }
 
-.farbtuch[data-schrift="hell"] {
+.farbtuch[data-schrift="hell"],
+.stoffbahn[data-schrift="hell"] {
   --schrift: var(--weiss);
 }
 
-.tuch-titel {
-  grid-area: titel;
+.farbtuch {
+  --bild: min(100vw, 36rem);
+  --oberkante: calc(var(--bild) * 1.25 * var(--kante, 0.5));
+  position: relative;
+  display: grid;
+  align-items: end;
+  min-height: calc(100svh - 4.1rem - env(safe-area-inset-bottom)); /* bis zur Tab-Leiste */
+  margin: 0 calc(50% - 50vw);
+  overflow: hidden;
+  text-align: center;
+  background-color: var(--tuch, var(--sand));
+  transition: background-color 900ms ease, color 400ms ease;
 }
 
-.farbtuch .kicker {
-  color: inherit;
+.tuch-bild {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: var(--bild);
+  height: 100%;
+  margin-left: calc(var(--bild) / -2);
+  cursor: pointer;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.tuch-bild img {
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  color: transparent; /* fehlt das Bild, steht kein Alternativtext in der Fläche */
+  pointer-events: none;
+}
+
+.seide {
+  position: absolute;
+  top: calc(var(--oberkante) - var(--bild) * 0.1);
+  left: 0;
+  right: 0;
+  height: calc(var(--bild) * 2.4);
+  filter: drop-shadow(0 -6px 14px rgba(20, 10, 6, 0.38));
+  pointer-events: none;
+}
+
+.seide span {
+  position: absolute;
+  inset: 0;
+  background: url("stoff/seide.webp") top center / 100% auto no-repeat var(--tuch, var(--sand));
+  background-blend-mode: hard-light;
+  -webkit-mask: url("stoff/seide-form.webp") top center / 100% auto no-repeat, linear-gradient(transparent calc(var(--bild) * 1.19), #000 0);
+  mask: url("stoff/seide-form.webp") top center / 100% auto no-repeat, linear-gradient(transparent calc(var(--bild) * 1.19), #000 0);
+  transition: background-color 900ms ease;
+}
+
+.tuch-inhalt {
+  position: relative;
+  min-width: 0;
+  padding: calc(var(--oberkante) + var(--bild) * 0.14) max(var(--rand), calc(50vw - 23rem)) 1.1rem;
+  pointer-events: none;
+}
+
+.tuch-inhalt :is(button, .tuch-wahl) {
+  pointer-events: auto;
+}
+
+.tuch-inhalt p {
+  margin: 0;
+}
+
+.tuch-datum {
+  font-size: 0.85rem;
 }
 
 .farbtuch .farbwelt {
-  margin: 0;
-  font-size: clamp(2.7rem, 12.5vw, 5rem);
-  line-height: 0.98;
-  letter-spacing: -0.025em;
+  margin: 0.1rem 0 0;
+  font-size: clamp(3rem, 14.5vw, 6rem);
+  line-height: 0.92;
+  letter-spacing: -0.035em;
   outline: none;
 }
 
 .farbtuch .wirkung {
-  margin: 0.55rem 0 0;
+  margin-top: 0.6rem;
   font-family: var(--serif);
   font-style: italic;
   font-size: 1.2rem;
 }
 
 .tuch-veraltet {
-  margin: 0.5rem 0 0;
   font-size: 0.9rem;
 }
 
-.tuch-bild {
-  grid-area: bild;
-  position: relative;
-  justify-self: center;
-  width: min(74vw, 21rem);
-  aspect-ratio: 4 / 5;
-  margin: 1.3rem 0 -2.4rem;
-  overflow: hidden;
-  border-radius: 999px 999px 0 0;
-  cursor: pointer;
-  touch-action: pan-y;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-mask-image: linear-gradient(#000 66%, transparent 97%);
-  mask-image: linear-gradient(#000 66%, transparent 97%);
-}
-
-.tuch-bild img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  color: transparent; /* fehlt das Bild, steht kein Alternativtext in der Fläche */
-  opacity: 0;
-  transition: opacity 800ms ease;
-  pointer-events: none;
-}
-
-.tuch-bild img.da {
-  opacity: 1;
-}
-
-.tuch-bild.ohne-bild {
-  width: min(100%, 24rem);
-  aspect-ratio: auto;
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 1.1rem;
-  margin-bottom: 1.2rem;
-  border-radius: 0;
-  -webkit-mask-image: none;
-  mask-image: none;
-}
-
-.tuch-ring {
-  display: grid;
-  justify-items: center;
-  font-family: var(--serif);
-  font-size: 1.1rem;
-}
-
-.tuch-ring .ring {
-  box-shadow: 0 0 0 4px var(--weiss);
-}
-
-.tuch-ring .ring::after {
-  box-shadow: 0 0 0 4px var(--weiss);
-}
-
 .tuch-fuss {
-  grid-area: fuss;
-  position: relative;
-  min-width: 0;
+  margin-top: 1.5rem;
 }
 
 .tuch-text {
-  display: grid;
-  align-content: end;
-  min-height: 7.4rem;
-}
-
-.tuch-text p,
-.tuch-hinweis {
-  margin: 0;
-}
-
-.tuch-art {
-  font-size: 0.85rem;
-  font-weight: 600;
+  min-height: 4.6rem;
 }
 
 .tuch-name {
   font-family: var(--serif);
-  font-size: clamp(2rem, 9vw, 2.9rem);
-  line-height: 1.1;
-  letter-spacing: -0.015em;
+  font-size: 1.6rem;
+  line-height: 1.2;
 }
 
 .tuch-grund {
-  font-size: 1rem;
+  font-size: 0.95rem;
   line-height: 1.4;
   text-wrap: balance;
 }
@@ -2341,9 +2261,9 @@ body.app-modus main {
 .tuch-wahl {
   position: relative;
   display: flex;
-  gap: 0.55rem;
-  margin: 0.9rem calc(-1 * var(--rand)) 0;
-  padding: 0.45rem var(--rand);
+  gap: 0.4rem;
+  margin: 0.3rem calc(-1 * var(--rand)) 0;
+  padding: 0.7rem var(--rand) 0.5rem;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
@@ -2355,310 +2275,401 @@ body.app-modus main {
   margin: auto;
 }
 
+/* kleine Stoffmuster statt Farbpunkte */
 .tuch-farbe {
   position: relative;
   flex: none;
-  width: 2.9rem;
-  height: 2.9rem;
+  width: 2.8rem;
+  height: 3.7rem;
   padding: 0;
-  border: 2px solid var(--weiss);
-  border-radius: 50%;
-  background: var(--farbe);
-  box-shadow: 0 0 0 1px rgba(13, 7, 5, 0.35);
-  transition: transform 220ms ease, box-shadow 220ms ease;
+  border: 0;
+  border-radius: 0.55rem;
+  background: url("stoff/seide.webp") 50% 14% / 260% auto no-repeat var(--farbe);
+  background-blend-mode: hard-light;
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.85), 0 5px 12px -4px rgba(13, 7, 5, 0.55);
+  transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 300ms ease;
 }
 
 .tuch-farbe.gruppe {
-  margin-left: 0.9rem;
+  margin-left: 0.8rem;
 }
 
 .tuch-farbe[aria-pressed="true"] {
-  transform: scale(1.12);
-  box-shadow: 0 0 0 3px var(--schrift);
+  transform: translateY(-0.35rem);
+  box-shadow: 0 0 0 2.5px var(--schrift), 0 12px 18px -8px rgba(13, 7, 5, 0.6);
 }
 
 .tuch-farbe.vorsicht::after {
   content: "";
   position: absolute;
-  left: 8%;
-  right: 8%;
-  top: calc(50% - 1px);
-  height: 2px;
-  background: var(--weiss);
-  box-shadow: 0 0 0 1px rgba(13, 7, 5, 0.35);
-  transform: rotate(-45deg);
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(to top right, transparent calc(50% - 1.5px), var(--weiss) 0 calc(50% + 1.5px), transparent 0);
 }
 
-.farbtuch :focus-visible {
+.farbtuch :focus-visible,
+.stoffbahn :focus-visible {
   outline-color: var(--schrift);
 }
 
-.tuch-hinweis {
-  font-size: 0.88rem;
+.farbtuch.ohne-bild {
+  --kante: 0.42;
 }
 
-/* Farbcode: die gemessenen Töne als Bänder */
-
-.karte.farbcode {
-  border: 0;
-  overflow: hidden;
-  background-color: var(--espresso);
+.tuch-kugeln {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.9rem;
+  padding: calc(var(--bild) * 0.2) var(--rand) 0;
 }
 
-.code {
+/* Randlose Abschnitte wie Doppelseiten */
+
+.strecke {
+  margin: 0 calc(50% - 50vw);
+  padding: 4.2rem max(var(--rand), calc(50vw - 23rem));
+}
+
+.strecke > h2 {
+  margin-bottom: 0.9rem;
+  font-size: clamp(2.35rem, 10vw, 4rem);
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.strecke > .leise {
+  max-width: 34rem;
+}
+
+.strecke.farbcode {
+  background-color: #1b110b;
+}
+
+.auswahl h2 span {
+  display: block;
+}
+
+.strecke.hell {
+  background: var(--weiss);
+}
+
+.ergebnis > .karte {
+  margin-top: 1.25rem;
+}
+
+/* Gemessene Töne als leuchtende Kugeln */
+
+.kugeln {
   list-style: none;
   display: grid;
-  gap: 1.35rem;
-  margin: 1.5rem calc(-1 * clamp(1.25rem, 4vw, 2rem)) 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2.6rem 1.4rem;
+  margin: 2.4rem 0 0;
   padding: 0;
+  text-align: center;
 }
 
-.code-kopf {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: baseline;
-  gap: 0.7rem;
-  margin-bottom: 0.45rem;
-  padding: 0 clamp(1.25rem, 4vw, 2rem);
+.kugel {
+  display: block;
+  width: 100%;
+  max-width: 13rem;
+  aspect-ratio: 1;
+  margin: 0 auto;
+  border-radius: 50%;
+  background: var(--verlauf);
+}
+
+.dunkel .kugel {
+  box-shadow: 0 0 3.4rem -0.4rem color-mix(in srgb, var(--farbe) 62%, transparent);
 }
 
 .code-zone {
-  margin: 0;
-  font-size: 1.5rem;
+  margin: 1.1rem 0 0.1rem;
+  font-size: 1.6rem;
 }
 
 .code-text {
-  font-size: 0.9rem;
-  color: var(--sand);
-}
-
-.code-wert {
-  font-size: 0.85rem;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.04em;
+  margin: 0 0 0.7rem;
+  font-size: 0.82rem;
   color: var(--sand);
 }
 
 .code-band {
   display: flex;
-  height: 5.2rem;
+  height: 0.55rem;
+  overflow: hidden;
+  border-radius: 999px;
 }
 
 .code-band span {
   flex: var(--anteil, 1) 1 0;
-  min-width: 6px;
+  min-width: 4px;
   background: var(--farbe);
 }
 
-/* Vier Merkmale mit Prüfstatus */
+/* Farbrad: alle verglichenen Farben, die eigenen treten hervor */
+
+.auswahl {
+  text-align: center;
+}
+
+.auswahl > .leise {
+  margin-inline: auto;
+}
+
+.auswahl .aufklapper {
+  margin-top: 1.6rem;
+  text-align: left;
+}
+
+.farbrad {
+  position: relative;
+  width: min(100%, 32rem);
+  aspect-ratio: 1;
+  margin: 2rem auto 2.2rem;
+}
+
+.farbrad > span {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: 5.4%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--farbe);
+  transform: translate(-50%, -50%);
+  transition: opacity 900ms ease, transform 1100ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: calc(var(--i) * 6ms);
+}
+
+.farbrad.gewaehlt > span {
+  opacity: 0.42;
+  transform: translate(-50%, -50%) scale(0.42);
+}
+
+.farbrad.gewaehlt > .eigene {
+  z-index: 1;
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1.75);
+  box-shadow: 0 0 0 1px var(--weiss), 0 3px 7px rgba(13, 7, 5, 0.38);
+}
+
+.rad-zahl {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--serif);
+  font-weight: 500;
+  font-size: clamp(3.6rem, 19vw, 7rem);
+  line-height: 1;
+  letter-spacing: -0.04em;
+  transition: opacity 600ms ease, transform 900ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.rad-zahl.alle {
+  font-size: clamp(2.8rem, 14vw, 5.4rem);
+}
+
+.farbrad.gewaehlt .alle,
+.farbrad:not(.gewaehlt) .meine {
+  opacity: 0;
+  transform: scale(0.6);
+}
+
+/* Vier Merkmale als Bilder */
 
 .signatur {
   list-style: none;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-  gap: 0 2.4rem;
-  margin: 0.8rem 0 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2.2rem 1rem;
+  margin: 2rem 0 0;
   padding: 0;
 }
 
-.achse {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-content: start;
-  align-items: baseline;
-  padding: 1.2rem 0 1.3rem;
-  border-top: 1px solid var(--sand);
-}
-
-.achse > :not(.achse-name, .achse-stand) {
-  grid-column: 1 / -1;
-}
-
-.achse-name {
-  grid-area: 1 / 1;
+.merkmal-bild {
+  position: relative;
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  aspect-ratio: 1;
+  padding: 0.6rem 0.8rem;
+  overflow: hidden;
+  border-radius: var(--rund);
+  background: var(--verlauf, var(--sand));
+  font-size: 0.8rem;
   font-weight: 600;
-  font-size: 0.95rem;
 }
 
-.achse-stand {
-  grid-area: 1 / 2;
-  margin: 0;
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: var(--cocoa);
-}
-
-.achse-stand.sicher {
+.merkmal-bild > span {
+  z-index: 1;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
   color: var(--espresso);
+  background: rgba(255, 255, 255, 0.86);
 }
 
-.achse-stand.sicher::before {
-  content: "✓ ";
+.merkmal-bild .fenster {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--pos) * 100% - 100% / 6);
+  width: calc(100% / 3);
+  box-shadow: 0 0 0 2px var(--weiss), 0 0 0 100vmax rgba(255, 255, 255, 0.5);
 }
 
-.achse-wert {
-  margin: 0.1rem 0 0.75rem;
+.merkmal.offen .merkmal-bild::after {
+  content: "?";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
   font-family: var(--serif);
-  font-size: 2.3rem;
+  font-weight: 500;
+  font-size: 4.5rem;
+  color: var(--espresso);
+  background: rgba(255, 255, 255, 0.5);
+}
+
+.paar-bild {
+  background: linear-gradient(90deg, var(--a) 50%, var(--b) 50%);
+}
+
+.paar-bild::before {
+  content: "";
+  position: absolute;
+  left: 25%;
+  top: 25%;
+  width: 50%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: linear-gradient(90deg, var(--b) 50%, var(--a) 50%);
+}
+
+.merkmal-wert {
+  margin: 0.8rem 0 0.15rem;
+  font-size: 1.75rem;
   line-height: 1.05;
 }
 
-.achse.offen .achse-wert {
+.merkmal-name {
+  display: block;
+  margin-bottom: 0.15rem;
+  font-family: var(--sans);
+  font-size: 0.88rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--text-leise);
+}
+
+.merkmal-stand {
+  margin: 0 0 0.45rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.35;
   color: var(--cocoa);
 }
 
-.achse-bedeutung {
-  margin: 0.55rem 0 0;
-  font-size: 0.95rem;
+.merkmal-stand.sicher {
+  color: var(--espresso);
+}
+
+.merkmal-stand.sicher::before {
+  content: "✓ ";
+}
+
+.merkmal-text {
+  margin: 0;
+  font-size: 0.88rem;
   line-height: 1.45;
 }
 
-.skala.helligkeit {
-  height: 1.5rem;
-  margin-inline: 0;
-  background: linear-gradient(90deg, #141210, #f7f4ef);
-  box-shadow: var(--schatten-innen);
+.gate-handlung {
+  margin: 2.2rem 0 0;
+  font-family: var(--serif);
+  font-size: 1.25rem;
+  line-height: 1.4;
 }
 
-.skala.helligkeit .spanne {
-  position: absolute;
-  top: -0.5rem;
-  left: calc(var(--von) * 100%);
-  right: calc((1 - var(--bis)) * 100%);
-  height: 2px;
-  background: var(--espresso);
+/* Augenmaß gegen Messung, auf Stoff in einer eigenen Kraftfarbe */
+
+.stoffbahn {
+  padding-block: 5rem 4.6rem;
+  background: url("stoff/seide.webp") 50% -6rem / max(100%, 46rem) auto no-repeat var(--tuch, var(--sand));
+  background-blend-mode: hard-light;
 }
-
-.skala-punkt.farbig {
-  background: var(--farbe);
-  border: 2px solid var(--weiss);
-  box-shadow: 0 0 0 1px rgba(13, 7, 5, 0.4);
-}
-
-.skala-punkt.farbig::after {
-  display: none;
-}
-
-/* Auswahl: von allen verglichenen Farben zu den eigenen */
-
-.auswahl .haupt {
-  margin-top: 1.4rem;
-}
-
-.auswahl .aufklapper {
-  margin-top: 1.2rem;
-}
-
-.auswahl-raster {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 5px;
-  margin-top: 1.2rem;
-}
-
-.auswahl-raster span {
-  aspect-ratio: 1;
-  border-radius: 24%;
-  background: var(--farbe);
-  transition: opacity 700ms ease, transform 700ms cubic-bezier(0.2, 0.8, 0.2, 1);
-  transition-delay: calc(var(--i) * 7ms);
-}
-
-.auswahl-raster.gewaehlt span {
-  opacity: 0.13;
-  transform: scale(0.62);
-}
-
-.auswahl-raster.gewaehlt .eigene {
-  opacity: 1;
-  transform: scale(1.1);
-  box-shadow: 0 0 0 1px rgba(13, 7, 5, 0.3);
-}
-
-/* Augenmaß gegen Messung */
 
 .unterschied {
   list-style: none;
-  margin: 1rem 0 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 2.4rem 2.2rem;
+  margin: 2.4rem 0 0;
   padding: 0;
 }
 
 .unterschied li {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-  gap: 1.1rem;
-  padding: 1.1rem 0;
-  border-top: 1px solid var(--sand);
 }
 
-.unterschied p {
-  margin: 0;
-  line-height: 1.35;
-}
-
-.unterschied .seite {
-  display: block;
-  margin-bottom: 0.35rem;
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--text-leise);
-}
-
-.unterschied li:not(:first-child) .seite {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-
-.nach-blick {
-  color: var(--text-leise);
-}
-
-.nach-messung strong {
-  display: block;
+.unterschied strong {
   font-family: var(--serif);
   font-weight: 500;
-  font-size: 2.9rem;
-  line-height: 0.95;
-  letter-spacing: -0.02em;
+  font-size: clamp(6rem, 29vw, 9rem);
+  line-height: 0.82;
+  letter-spacing: -0.055em;
+  font-variant-numeric: lining-nums;
+}
+
+.messung-wort {
+  margin-top: 0.7rem;
+  font-family: var(--serif);
+  font-size: 1.45rem;
+  line-height: 1.2;
 }
 
 /* Weiter im Farbpass */
 
 .weiter {
-  margin: 2.2rem 0;
+  padding-bottom: 2rem;
 }
 
 .weiter-liste {
   list-style: none;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
   grid-auto-flow: column;
-  gap: 0.7rem;
-  margin: 1rem 0 0;
-  padding: 0;
+  grid-auto-columns: min(64vw, 17rem);
+  gap: 0.8rem;
+  margin: 1.4rem calc(-1 * var(--rand)) 0;
+  padding: 0 var(--rand) 1rem;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: var(--rand);
+  scrollbar-width: none;
+}
+
+.weiter-liste li {
+  scroll-snap-align: start;
 }
 
 .weiter-knopf {
-  display: grid;
-  gap: 0.55rem;
+  position: relative;
+  display: block;
   width: 100%;
   padding: 0;
   border: 0;
+  overflow: hidden;
+  border-radius: var(--rund);
   background: none;
-  color: inherit;
+  color: var(--weiss);
   text-align: left;
 }
 
 .weiter-bild {
-  position: relative;
   display: grid;
   place-items: center;
-  aspect-ratio: 4 / 5;
-  overflow: hidden;
-  border-radius: var(--rund-mittel);
+  aspect-ratio: 3 / 4;
   background: var(--espresso);
 }
 
@@ -2668,48 +2679,69 @@ body.app-modus main {
   object-fit: cover;
 }
 
+.weiter-bild::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 55%, rgba(20, 10, 6, 0.78));
+}
+
 .weiter-bild.frei {
-  background: var(--sand);
+  background: url("stoff/seide.webp") 50% 12% / 230% auto no-repeat var(--farbe, var(--sand));
+  background-blend-mode: hard-light;
 }
 
 .weiter-bild.frei img {
   height: auto;
-  padding: 0.6rem;
+  padding: 0 1.2rem;
+  filter: drop-shadow(0 12px 14px rgba(20, 10, 6, 0.45));
 }
 
-.weiter-bild.film::after {
+.weiter-bild.film::before {
   content: "";
   position: absolute;
-  width: 3rem;
-  height: 3rem;
+  z-index: 1;
+  width: 4rem;
+  height: 4rem;
   border-radius: 50%;
   background: var(--weiss);
-  clip-path: path(evenodd, "M0 24a24 24 0 1 0 48 0a24 24 0 1 0-48 0zM19 15v18l15-9z");
+  clip-path: path(evenodd, "M0 32a32 32 0 1 0 64 0a32 32 0 1 0-64 0zM25 20v24l20-12z");
 }
 
 .weiter-titel {
+  position: absolute;
+  z-index: 1;
+  left: 1.1rem;
+  bottom: 0.9rem;
   font-family: var(--serif);
-  font-size: 1.1rem;
-  line-height: 1.2;
+  font-size: 1.75rem;
+  line-height: 1.1;
 }
 
 /* Enthüllung: Phasen und Vorhang */
 
-.premiere .auswahl-raster {
-  width: min(100%, 24rem);
+.premiere .farbrad {
+  width: min(100%, 27rem);
+  margin: 0.4rem 0 0;
 }
 
-.premiere .auswahl-raster .eigene {
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.55);
+.premiere-zonen .kugel {
+  width: 8.2rem;
+  margin-bottom: 0.8rem;
 }
 
-.premiere[data-phase="messen"] .auswahl-raster,
+.premiere[data-phase="messen"] .farbrad,
 .premiere[data-phase="vergleichen"] .premiere-zonen {
   display: none;
 }
 
-.premiere[data-phase="vergleichen"] .auswahl-raster {
-  animation: erscheinen 600ms ease both;
+.premiere[data-phase="vergleichen"] .farbrad {
+  animation: raddrehen 1400ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes raddrehen {
+  from { opacity: 0; transform: scale(0.5) rotate(-50deg); }
+  to { opacity: 1; transform: none; }
 }
 
 .premiere.auf {
@@ -2721,35 +2753,78 @@ body.app-modus main {
   background: transparent;
 }
 
+/* Farbmuster als Stoff, auch in den Bereichen Farben und Styling */
+
+.farbkachel .muster,
+.blatt-farbe {
+  background-image: url("stoff/seide.webp");
+  background-size: 190% auto;
+  background-position: 50% 13%;
+  background-repeat: no-repeat;
+  background-blend-mode: hard-light;
+}
+
+@media (min-width: 40rem) {
+  .tuch-bild img {
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 14% 86%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 14% 86%, transparent);
+  }
+
+  .kugeln,
+  .signatur {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
 @media (min-width: 60rem) {
   .farbtuch {
-    grid-template: "titel bild" auto "fuss bild" 1fr / minmax(0, 1fr) minmax(0, 1fr);
-    align-items: start;
-    min-height: 0;
-    column-gap: 4rem;
-    padding: 4rem max(2rem, calc(50vw - 32rem)) 0;
+    --bild: min(50vw, 44rem);
+    align-items: center;
+    min-height: min(calc(var(--bild) * 1.25), 100svh);
     text-align: left;
   }
 
   .tuch-bild {
-    align-self: end;
-    width: min(100%, 27rem);
+    left: auto;
+    right: max(0px, calc(50vw - 44rem));
     margin: 0;
   }
 
-  .tuch-fuss {
-    padding-bottom: 3rem;
+  .tuch-bild img {
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 24%);
+    mask-image: linear-gradient(90deg, transparent, #000 24%);
+  }
+
+  .seide {
+    filter: none;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%);
+    mask-image: linear-gradient(90deg, transparent, #000 12%);
+  }
+
+  .tuch-inhalt {
+    width: min(50vw, 40rem);
+    margin-left: max(2.5rem, calc(50vw - 40rem));
+    padding: 3rem 0;
   }
 
   .tuch-wahl {
     flex-wrap: wrap;
     margin-inline: -0.4rem;
     padding-inline: 0.4rem;
+    overflow: visible;
   }
 
   .tuch-wahl::before,
   .tuch-wahl::after {
     display: none;
+  }
+
+  .strecke {
+    padding-block: 6.5rem;
+  }
+
+  .weiter-liste {
+    grid-auto-columns: minmax(0, 1fr);
   }
 }
 
