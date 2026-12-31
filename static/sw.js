@@ -2,7 +2,7 @@
 // Aufnahmen, die Warteschlange und Ergebnisdateien laufen nicht hierüber: Ergebnisse legt die
 // Seite selbst in der Cache Storage und in IndexedDB ab.
 
-const VERSION = "2026-12-31-3";
+const VERSION = "2026-12-31-4";
 const CACHE_NAME = `estyle-huelle-${VERSION}`;
 const BASIS = "/app";
 const APP_HUELLE = [
@@ -25,6 +25,7 @@ const APP_HUELLE = [
   `${BASIS}/icons/sign_gold.png`,
   `${BASIS}/stoff/seide.webp`,
   `${BASIS}/stoff/seide-form.webp`,
+  `${BASIS}/stoff/seide-klein.webp`,
 ];
 const HUELLE = new Set(APP_HUELLE);
 

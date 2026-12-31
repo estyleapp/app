@@ -93,6 +93,9 @@ const zustand = {
 };
 const profi = { strom: null, spur: null, takt: null, paket: null, vorschau: null, läuft: false, start: null };
 
+const SEIDE = new URL("../stoff/seide.webp", import.meta.url).href;
+const SEIDE_KLEIN = new URL("../stoff/seide-klein.webp", import.meta.url).href;
+
 function el(tag, eigenschaften = {}, ...kinder) {
   const knoten = document.createElement(tag);
   for (const [name, wert] of Object.entries(eigenschaften)) {
@@ -577,7 +580,7 @@ function renderTuch(ansicht) {
   const grund = ansicht.porträt || (ansicht.anprobe && ansicht.anprobe.ohne && ansicht.anprobe.ohne.bild) || null;
   const bühne = $("farbtuch");
   bühne.classList.toggle("ohne-bild", !grund);
-  const seide = el("div", { klasse: "seide", "aria-hidden": "true" }, el("span"));
+  const seide = el("div", { klasse: "seide", "aria-hidden": "true" }, el("span", {}, el("img", { src: SEIDE, alt: "", decoding: "sync" })));
   if (grund) {
     bühne.style.setProperty("--kante", String(KANTE_OHNE_MESSUNG));
     $("tuch-bild").replaceChildren(bild(grund, "Dein Porträt"), seide);
@@ -601,7 +604,7 @@ function renderTuch(ansicht) {
         "--farbe": f.farbe,
         "aria-label": `${f.name}, ${f.artName}`,
         bei: { click: () => wähleTuch(i) },
-      }),
+      }, el("img", { src: SEIDE_KLEIN, alt: "", decoding: "sync" })),
     ),
   );
   $("tuch-fuss").hidden = !tuch.farben.length;
