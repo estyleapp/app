@@ -26,6 +26,12 @@ export class ApiFehler extends Error {
   }
 }
 
+/** Nur eigene Meldungen zeigen, nie den englischen Text des Browsers. */
+function meldungZu(fehler) {
+  if (fehler instanceof ApiFehler) return fehler.message;
+  return text(fehler?.name === "QuotaExceededError" ? "speicher" : "allgemein");
+}
+
 export function gespeicherteMappe() {
   try {
     const wert = JSON.parse(localStorage.getItem(SPEICHER) || "null");
@@ -477,13 +483,15 @@ async function holeErgebnis(jobId, manifest) {
     const url = adressen.urls?.[datei.key];
     if (!url) throw new ApiFehler(0, text("allgemein"));
     let antwort;
+    let blob;
     try {
       antwort = await fetch(url, { cache: "no-store", credentials: "omit" });
+      // Die Verbindung kann auch mitten in der Datei abreißen
+      if (antwort.ok) blob = await antwort.blob();
     } catch {
       throw new ApiFehler(0, text("offline"));
     }
     if (!antwort.ok) throw new ApiFehler(antwort.status, text("allgemein"));
-    const blob = await antwort.blob();
     await speichereBlob(`ergebnis:${jobId}:${datei.path}`, blob);
     await cacheAblegen(jobId, datei.path, blob, datei.content_type || blob.type);
     if (datei.key === manifest.data || datei.path === "data.json" || datei.path === "pass.json") {
@@ -560,7 +568,7 @@ async function farbpassInnen(mappe, fortschritt = () => {}) {
   } catch (fehler) {
     const frisch = (await liesEntwurf()) || entwurf;
     frisch.lauf = "fehler";
-    frisch.meldung = fehler instanceof Error ? fehler.message : text("allgemein");
+    frisch.meldung = meldungZu(fehler);
     await speichereEntwurf(frisch);
     throw fehler instanceof ApiFehler ? fehler : new ApiFehler(0, frisch.meldung);
   }
@@ -604,7 +612,7 @@ async function mappeInnen(mappe) {
         const netz = fehler instanceof ApiFehler && (fehler.status === 0 || fehler.status >= 500);
         const alt = erneut.ergebnisJobId ? await liesErgebnis(erneut.ergebnisJobId) : null;
         erneut.lauf = netz ? "entsteht" : "fehler";
-        erneut.meldung = netz ? null : fehler instanceof Error ? fehler.message : text("allgemein");
+        erneut.meldung = netz ? null : meldungZu(fehler);
         await speichereEntwurf(erneut);
         return zuMappe(erneut, alt);
       }

@@ -335,7 +335,8 @@ function render() {
   clearTimeout(zustand.abfrage);
   if (ansicht.arbeitet) zustand.abfrage = setTimeout(() => ladeMappe(), ABFRAGE_MS);
   if (zustand.vorherArbeitet && !ansicht.arbeitet) {
-    if (ansicht.zustand !== "fertig") zeigeToast(ansicht.beschreibung); // der fertige Farbpass spricht für sich
+    // der fertige Farbpass spricht für sich, und im Farbpass-Tab steht die Meldung schon groß da
+    if (ansicht.zustand !== "fertig" && zustand.tab !== "farbpass") zeigeToast(ansicht.beschreibung);
     if (navigator.vibrate) navigator.vibrate(12);
     wähleTab("farbpass");
     if (ansicht.zustand === "fertig") $("farbwelt").focus({ preventScroll: true });

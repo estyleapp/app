@@ -2,7 +2,7 @@
 // Aufnahmen, die Warteschlange und Ergebnisdateien laufen nicht hierüber: Ergebnisse legt die
 // Seite selbst in der Cache Storage und in IndexedDB ab.
 
-const VERSION = "2026-12-31-4";
+const VERSION = "2026-12-31-5";
 const CACHE_NAME = `estyle-huelle-${VERSION}`;
 const BASIS = "/app";
 const APP_HUELLE = [
