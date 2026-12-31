@@ -121,7 +121,11 @@ export async function entsperre(spur) {
   }
 }
 
-// Ein Bild in voller Auflösung (ImageCapture.grabFrame, sonst aus dem Video), ungespiegelt.
+// Längste Seite der gegriffenen Bilder. Verlustfrei in voller Kameraauflösung wird das Paket 15 bis
+// 30 MB groß, und das Hochladen reißt im Mobilfunk leicht ab. Alle Bilder einer Folge sind gleich groß.
+const MAX_KANTE = 1280;
+
+// Ein Bild (ImageCapture.grabFrame, sonst aus dem Video), ungespiegelt und höchstens MAX_KANTE groß.
 export async function bildGreifen(video, spur) {
   let quelle = video;
   let breite = video.videoWidth;
@@ -137,10 +141,13 @@ export async function bildGreifen(video, spur) {
       bitmap = null;
     }
   }
+  const maß = Math.min(1, MAX_KANTE / Math.max(breite, höhe));
   const leinwand = document.createElement("canvas");
-  leinwand.width = breite;
-  leinwand.height = höhe;
-  leinwand.getContext("2d").drawImage(quelle, 0, 0, breite, höhe);
+  leinwand.width = Math.round(breite * maß);
+  leinwand.height = Math.round(höhe * maß);
+  const malen = leinwand.getContext("2d");
+  malen.imageSmoothingQuality = "high";
+  malen.drawImage(quelle, 0, 0, leinwand.width, leinwand.height);
   if (bitmap && bitmap.close) bitmap.close();
   return leinwand;
 }

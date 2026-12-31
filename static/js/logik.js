@@ -27,6 +27,7 @@ const TEXTE = Object.freeze({
   neuGestartet: "Alles gelöscht. Du kannst jetzt neu beginnen.",
   neuOffline: "Für den Neustart braucht EStyle eine Verbindung, sonst bleibt eine Mappe unbemerkt zurück.",
   annäherung: "Kamerafarben sind eine Annäherung, weil Licht und Kamera sie verändern. Prüfe wichtige Käufe bei Tageslicht.",
+  abgerissen: "Das Hochladen ist abgerissen. Bitte lass die App offen, bis alles übertragen ist, und versuch es noch einmal.",
   speicher: "Auf deinem Gerät ist zu wenig Speicher frei. Bitte gib etwas Platz frei und öffne EStyle dann neu.",
   verschwunden: "Deine bisherige Mappe gibt es nicht mehr. Du kannst jederzeit neu beginnen.",
 });

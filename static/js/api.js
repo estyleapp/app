@@ -370,19 +370,55 @@ async function workerJson(pfad, daten) {
   return inhalt;
 }
 
+// Große Aufnahmen brauchen im Mobilfunk Minuten: Reißt die Verbindung ab oder steht sie still,
+// beginnt die Datei von selbst neu, statt den ganzen Farbpass scheitern zu lassen.
+const PUT_PAUSEN_MS = [1000, 4000];
+const PUT_STILLSTAND_MS = 60_000;
+
+async function sendeSicher(url, blob, typ, gesendet) {
+  for (let versuch = 0; ; versuch += 1) {
+    try {
+      return await sendePut(url, blob, typ, gesendet);
+    } catch (fehler) {
+      const netz = fehler.status === 0 || fehler.status >= 500;
+      if (!netz || versuch >= PUT_PAUSEN_MS.length) throw fehler;
+      await new Promise((weiter) => setTimeout(weiter, PUT_PAUSEN_MS[versuch]));
+    }
+  }
+}
+
+/** Bildschirm anlassen: geht er beim Hochladen aus, hält das Handy die Übertragung an. */
+async function wachhalten() {
+  try {
+    return await navigator.wakeLock.request("screen");
+  } catch {
+    return null;
+  }
+}
+
 function sendePut(url, blob, typ, gesendet) {
   return new Promise((ok, nein) => {
     const xhr = new XMLHttpRequest();
+    let wache = null;
+    const lebt = () => {
+      clearTimeout(wache);
+      wache = setTimeout(() => xhr.abort(), PUT_STILLSTAND_MS);
+    };
+    const abgerissen = () => nein(new ApiFehler(0, text(navigator.onLine ? "abgerissen" : "offline")));
     xhr.open("PUT", url);
     xhr.setRequestHeader("Content-Type", typ);
-    xhr.upload.addEventListener("progress", (e) => gesendet(Math.min(e.loaded, blob.size)));
+    xhr.upload.addEventListener("progress", (e) => {
+      lebt();
+      gesendet(Math.min(e.loaded, blob.size));
+    });
     xhr.addEventListener("load", () => {
       if (xhr.status >= 200 && xhr.status < 300) ok();
       else nein(new ApiFehler(xhr.status, "Eine Aufnahme konnte nicht gespeichert werden. Bitte versuch es noch einmal."));
     });
-    xhr.addEventListener("error", () =>
-      nein(new ApiFehler(0, navigator.onLine ? text("allgemein") : text("offline"))),
-    );
+    xhr.addEventListener("error", abgerissen);
+    xhr.addEventListener("abort", abgerissen);
+    xhr.addEventListener("loadend", () => clearTimeout(wache));
+    lebt();
     xhr.send(blob);
   });
 }
@@ -524,6 +560,7 @@ async function farbpassInnen(mappe, fortschritt = () => {}) {
     return zuMappe(entwurf, bisher);
   }
   const dateien = [];
+  const wach = await wachhalten();
   try {
     for (let index = 0; index < entwurf.aufnahmen.length; index += 1) {
       const aufnahme = entwurf.aufnahmen[index];
@@ -548,7 +585,7 @@ async function farbpassInnen(mappe, fortschritt = () => {}) {
     let fertig = 0;
     for (let index = 0; index < dateien.length; index += 1) {
       const { blob, content_type: typ, size } = dateien[index];
-      await sendePut(uploads[index].url, blob, typ, (bytes) => fortschritt((fertig + bytes) / gesamt));
+      await sendeSicher(uploads[index].url, blob, typ, (bytes) => fortschritt((fertig + bytes) / gesamt));
       fertig += size;
       fortschritt(fertig / gesamt);
     }
@@ -571,6 +608,8 @@ async function farbpassInnen(mappe, fortschritt = () => {}) {
     frisch.meldung = meldungZu(fehler);
     await speichereEntwurf(frisch);
     throw fehler instanceof ApiFehler ? fehler : new ApiFehler(0, frisch.meldung);
+  } finally {
+    wach?.release().catch(() => {});
   }
 }
 

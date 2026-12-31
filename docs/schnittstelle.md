@@ -404,6 +404,7 @@ Wichtige Felder in `metadaten.json`:
 | `bilder[]` | `datei`, `rolle`, `zeit_ms`, `breite`, `hoehe`, `mittel_rgb_gesicht`, `mittel_rgb_rand`, `displayfarbe`, `einstellungen` |
 
 - Die App nimmt Lichtfotos bewusst großzügig an. **Viele taugen nicht für den Lichtabgleich.** Das Backend MUSS selbst prüfen und in diesem Fall die Bilder mit der Rolle `umgebung` als normale Fotos verwenden.
+- Die Bilder haben höchstens 1280 Pixel an der langen Seite. Innerhalb eines Pakets sind alle gleich groß. Ältere Pakete können bis zu 1920 Pixel haben.
 - Auf dem iPhone ist `weissabgleich` in der Regel `nicht_unterstuetzt`. Das ist der Normalfall, kein Fehler.
 - Die Farblicht-Bilder DÜRFEN den Farbpass nicht verändern. Das sagt die App der Kundin zu.
 - `mittel_rgb_gesicht` und `mittel_rgb_rand` können `null` sein.

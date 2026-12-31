@@ -1825,7 +1825,7 @@ async function erstelleFarbpass() {
   knopf.disabled = true;
   knopf.hidden = true;
   $("zum-farbpass").disabled = true;
-  $("stand-text").textContent = "Deine Aufnahmen werden hochgeladen …";
+  $("stand-text").textContent = "Deine Aufnahmen werden hochgeladen. Bitte lass die App so lange offen.";
   zeigeUpload(0);
   $("warteanimation").hidden = false;
   $("stand-zusatz").hidden = false;
