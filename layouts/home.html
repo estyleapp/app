@@ -232,24 +232,22 @@
           </section>
 
           <div class="ergebnis" id="ergebnis" hidden>
-            <section class="enthuellung dunkel" aria-labelledby="farbwelt">
-              <div class="held-bild" id="held-bild" aria-hidden="true"></div>
-              <div class="held-inhalt">
-                <div class="gate-marke" id="qualitaet">
-                  <p class="kicker">Quality Gate</p>
-                  <div class="gate-segmente" id="gate-segmente" aria-hidden="true"></div>
-                  <p class="gate-titel" id="gate-titel"></p>
-                </div>
-                <p class="kicker held-kicker" id="held-kicker">Dein Farbpass</p>
+            <section class="farbtuch" id="farbtuch" aria-labelledby="farbwelt">
+              <div class="tuch-titel">
+                <p class="kicker" id="held-kicker">Dein Farbpass</p>
                 <h2 class="farbwelt" id="farbwelt" tabindex="-1"></h2>
                 <p class="wirkung" id="wirkung"></p>
-                <div class="farbreihe" id="farbreihe" aria-hidden="true"></div>
-                <p class="leise" id="veraltet" hidden>Deine Aufnahmen haben sich seitdem geändert.</p>
-                <button type="button" class="haupt-hell" id="zu-farben">Alle Farben ansehen</button>
-                <div class="held-scan">
-                  <p class="leise">Bildschirme zeigen dieselbe Farbe verschieden.</p>
-                  <button type="button" class="scan-link" id="held-scan">Farbe scannen</button>
+                <p class="tuch-veraltet" id="veraltet" hidden>Deine Aufnahmen haben sich seitdem geändert.</p>
+              </div>
+              <div class="tuch-bild" id="tuch-bild"></div>
+              <div class="tuch-fuss">
+                <div class="tuch-text" id="tuch-text" aria-live="polite">
+                  <p class="tuch-art" id="tuch-art"></p>
+                  <p class="tuch-name" id="tuch-name"></p>
+                  <p class="tuch-grund" id="tuch-grund"></p>
                 </div>
+                <div class="tuch-wahl" id="tuch-wahl" role="group" aria-label="Deine Farben zeigen"></div>
+                <p class="tuch-hinweis" id="tuch-hinweis"></p>
               </div>
             </section>
 
@@ -258,41 +256,51 @@
               <h2>So ist dein Farbpass entstanden.</h2>
             </div>
 
-            <section class="karte" aria-labelledby="zonen-titel">
+            <section class="karte dunkel farbcode" id="farbcode" aria-labelledby="zonen-titel">
               <p class="kicker nummer" id="zonen-kicker">Gemessen</p>
-              <h2 id="zonen-titel">Das sind deine eigenen Töne.</h2>
-              <p class="leise">Der Kern zeigt die mittlere Farbe, der Ring alle Töne, die EStyle dort gemessen hat.</p>
-              <ul class="zonen" id="zonen"></ul>
+              <h2 id="zonen-titel"></h2>
+              <p class="leise">Das ist dein Farbcode: jede Fläche ein Ton, den EStyle an dir gemessen hat. Je breiter, desto häufiger kommt er vor.</p>
+              <ul class="code" id="zonen"></ul>
             </section>
 
-            <section class="karte" aria-labelledby="dna-titel">
-              <p class="kicker nummer">Eingeordnet</p>
-              <h2 id="dna-titel">Diese Merkmale ergeben sich daraus.</h2>
+            <section class="karte" id="merkmale-karte" aria-labelledby="gate-titel">
+              <p class="kicker nummer">Geprüft im Quality Gate</p>
+              <h2 id="gate-titel"></h2>
+              <p class="leise">Was EStyle sicher messen kann, steht fest. Alles andere bleibt offen und wird nicht geraten.</p>
               <ul class="signatur" id="achsen"></ul>
-            </section>
-
-            <section class="karte" id="warum-karte" aria-labelledby="warum-titel">
-              <p class="kicker nummer">Abgeleitet</p>
-              <h2 id="warum-titel">Darum passen diese Farben zu dir.</h2>
-              <ul class="ableitung" id="ableitung"></ul>
-              <p class="warum-text" id="warum-text"></p>
-            </section>
-
-            <section class="karte gate-karte" aria-labelledby="gate-karte-titel">
-              <p class="kicker nummer">Geprüft im EStyle Quality Gate</p>
-              <h2 id="gate-karte-titel">EStyle rät nicht.</h2>
-              <p class="leise">Aus ungeeigneten Bilddaten wäre jedes Ergebnis geraten. EStyle nennt nur, was sich sicher messen lässt.</p>
-              <ul class="gate-liste" id="gate-liste"></ul>
               <div class="gate-schritt" id="gate-schritt">
                 <p class="kicker">Nächster Schritt</p>
                 <p id="gate-handlung"></p>
               </div>
             </section>
 
+            <section class="karte auswahl" id="auswahl" aria-labelledby="auswahl-titel">
+              <p class="kicker nummer">Verglichen</p>
+              <h2 id="auswahl-titel"></h2>
+              <p class="leise" id="auswahl-text"></p>
+              <div class="auswahl-raster" id="auswahl-raster" aria-hidden="true"></div>
+              <button type="button" class="haupt" id="zu-farben">Deine Farben ansehen</button>
+              <details class="aufklapper" id="warum-karte">
+                <summary>Warum genau diese Farben?</summary>
+                <p class="warum-text" id="warum-text"></p>
+              </details>
+            </section>
+
+            <section class="karte" aria-labelledby="unterschied-titel">
+              <p class="kicker">Warum EStyle</p>
+              <h2 id="unterschied-titel">Dein Farbpass beruht auf Messwerten.</h2>
+              <ul class="unterschied" id="unterschied"></ul>
+            </section>
+
+            <section class="weiter" id="weiter" aria-labelledby="weiter-titel">
+              <h2 id="weiter-titel">Das steckt noch in deinem Farbpass.</h2>
+              <ul class="weiter-liste" id="weiter-liste"></ul>
+            </section>
+
             <section class="karte nachlegen" id="nachlegen" aria-labelledby="nachlegen-titel" hidden>
               <p class="kicker">Noch eine Aufnahme</p>
               <h2 id="nachlegen-titel">Mehr Licht, ein robusterer Farbpass.</h2>
-              <p>Licht und Winkel wechseln von Aufnahme zu Aufnahme. Deshalb wird dein Farbpass robuster, wenn du weitere Fotos hinzufügst. Dafür eignet sich das EStyle Lichtfoto besonders: Dein Display wird kurz zum Licht, und EStyle misst deine Haut unabhängiger vom Raumlicht.</p>
+              <p>Jede weitere Aufnahme macht die Messung robuster, am meisten ein EStyle Lichtfoto: Dein Display wird kurz zum Licht, und EStyle misst deine Haut unabhängiger vom Raumlicht.</p>
               <div class="aktionen">
                 <button type="button" class="haupt" id="nachlegen-profi">EStyle Lichtfoto aufnehmen</button>
                 <button type="button" class="knopf" id="nachlegen-fotos">Fotos hinzufügen</button>
@@ -548,9 +556,7 @@
         <p class="kicker" id="premiere-kicker"></p>
         <h2 id="premiere-titel" tabindex="-1"></h2>
         <ul class="premiere-zonen" id="premiere-zonen"></ul>
-        <div class="farbreihe" id="premiere-farben" aria-hidden="true"></div>
-        <p class="wirkung" id="premiere-wirkung"></p>
-        <button type="button" class="haupt-hell gross" id="premiere-weiter">Farbpass ansehen</button>
+        <div class="auswahl-raster" id="premiere-auswahl" aria-hidden="true"></div>
       </div>
     </dialog>
 

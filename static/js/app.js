@@ -5,19 +5,24 @@ import { ApiFehler, api, gespeicherteMappe, merkeEmail, merkeMappe, vergissMappe
 import {
   GRENZEN,
   anzahlText,
+  anzahlTöne,
   aufnahmenKnopf,
+  auswahlAnsicht,
   beschreibeFarbe,
   enthüllung,
   farbDetail,
   farbpassAnsicht,
   groß,
+  helligkeiten,
   kameraFehlerText,
   lädtNach,
   neuStarten,
   pruefeDatei,
   pruefeScan,
+  schriftAuf,
   teilweg,
   text,
+  tuchFarben,
   wegSchritt,
 } from "./logik.js";
 import { FarbScanner } from "./scanner.js";
@@ -57,8 +62,10 @@ const MAX_MELDUNGEN = 6;
 const ART = Object.freeze({ video: "Video", profi: "Lichtfoto" });
 const PROFI_EINREGELN_MS = 1500; // Kamera regelt nach dem Start Belichtung und Weißabgleich ein
 const PROFI_COUNTDOWN = 3;
+const VORHANG_MS = 900; // so lange öffnet sich die Enthüllung (app.css, .premiere.auf)
 const PREMIERE = "estyle-premiere"; // zuletzt enthüllter Farbpass, damit die Enthüllung einmal läuft
 const MESSUNG_BILDER = 4;
+const ruhig = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const warte = (ms) => new Promise((fertig) => setTimeout(fertig, ms));
 
 const zustand = {
@@ -383,40 +390,57 @@ function merkePremiere(erstellt) {
   }
 }
 
-/** Beim ersten Öffnen eines neuen Farbpasses: erst die Messwerte, dann die Farben daraus. */
+/** Beim ersten Öffnen eines neuen Farbpasses: erst die Messwerte, dann der Vergleich mit allen
+ * Farben. Danach geht der Vorhang auf und das Farbtuch zeigt die Kraftfarben am eigenen Gesicht. */
 async function zeigePremiere(ansicht) {
   const dialog = $("premiere");
   if (dialog.open || document.hidden || zustand.tab !== "farbpass" || document.querySelector("dialog[open]")) return;
   const inhalt = enthüllung(ansicht);
   if (!inhalt || !ansicht.erstellt || premiereGesehen() === ansicht.erstellt) return;
   merkePremiere(ansicht.erstellt);
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (ruhig()) return;
   const vorbei = () => !dialog.open;
+  dialog.classList.remove("auf");
   dialog.dataset.phase = "messen";
   $("premiere-kicker").textContent = "An dir gemessen";
   $("premiere-titel").textContent =
     inhalt.töne > inhalt.zonen.length ? `${inhalt.töne} Farbtöne. Alle von dir.` : "Deine eigenen Töne.";
-  $("premiere-wirkung").textContent = inhalt.wirkung;
   $("premiere-zonen").replaceChildren(
     ...inhalt.zonen.map((zone, i) => el("li", { "--i": String(i) }, ring(zone), el("span", { text: zone.zone }))),
   );
-  $("premiere-farben").replaceChildren(...farbfächer(inhalt.farben));
   dialog.showModal();
+  window.scrollTo({ top: 0, behavior: "instant" });
   $("premiere-titel").focus({ preventScroll: true });
   await warte(1400 + inhalt.zonen.length * 450);
   if (vorbei()) return;
-  dialog.dataset.phase = "farben";
-  $("premiere-kicker").textContent = "Daraus entsteht";
-  $("premiere-titel").textContent = inhalt.titel;
-  if (navigator.vibrate) navigator.vibrate(12);
+  if (inhalt.auswahl) {
+    dialog.dataset.phase = "vergleichen";
+    $("premiere-kicker").textContent = "Mit dir verglichen";
+    $("premiere-titel").textContent = `${inhalt.auswahl.gesamt} Farben.`;
+    füllRaster($("premiere-auswahl"), inhalt.auswahl);
+    await warte(1300);
+    if (vorbei()) return;
+    $("premiere-auswahl").classList.add("gewaehlt");
+    $("premiere-titel").textContent = `${inhalt.auswahl.anzahl} davon sind deine.`;
+    await warte(2300);
+    if (vorbei()) return;
+  }
+  dialog.classList.add("auf");
+  await warte(VORHANG_MS);
+  if (!vorbei()) dialog.close();
 }
 
-function farbfächer(farben) {
-  const mitte = (farben.length - 1) / 2;
-  const abstand = Math.min(30, 102 / Math.max(1, farben.length - 1)); // wenige Farben weiter auffächern
-  return farben.map((f, i) =>
-    el("span", { klasse: "blatt", "--farbe": f.farbe, "--i": String(i), "--winkel": `${(i - mitte) * abstand}deg` }),
-  );
+/** Nach der Enthüllung: die Kraftfarben einmal nacheinander am eigenen Gesicht. */
+async function führeFarbenVor() {
+  if (navigator.vibrate) navigator.vibrate(12);
+  $("farbwelt").focus({ preventScroll: true });
+  if (ruhig()) return;
+  const eigener = ++tuch.lauf;
+  for (const schritt of [1, 2, 0]) {
+    await warte(1700);
+    if (eigener !== tuch.lauf || document.hidden || !tuch.farben[schritt] || tuch.farben[schritt].art !== "kraft") return;
+    zeigeTuch(schritt);
+  }
 }
 
 function vorschau(aufnahmeId) {
@@ -508,6 +532,186 @@ function renderStand(ansicht) {
   for (const id of ["benachrichtigung", "benachrichtigung-aufnahmen"]) $(id).hidden = !postSichtbar;
 }
 
+// --- Farbtuch: jede eigene Farbe groß neben dem eigenen Gesicht ------------------------------
+
+const tuch = { farben: [], bilder: new Map(), lauf: 0, index: 0 };
+
+function renderTuch(ansicht) {
+  tuch.lauf++;
+  tuch.farben = tuchFarben(ansicht);
+  tuch.bilder = new Map();
+  const grund = ansicht.porträt || (ansicht.anprobe && ansicht.anprobe.ohne && ansicht.anprobe.ohne.bild) || null;
+  const rahmen = $("tuch-bild");
+  rahmen.classList.toggle("ohne-bild", !grund);
+  if (grund) {
+    const lege = (pfad) => {
+      if (!tuch.bilder.has(pfad)) tuch.bilder.set(pfad, bild(pfad, ""));
+    };
+    lege(grund);
+    for (const f of tuch.farben) if (f.anprobe) lege(f.anprobe);
+    tuch.grund = grund;
+    rahmen.replaceChildren(...tuch.bilder.values());
+  } else {
+    // ohne Porträt steht die Farbe neben den gemessenen Tönen
+    rahmen.replaceChildren(...ansicht.zonen.filter((z) => z.farbe).map((z) => el("span", { klasse: "tuch-ring" }, ring(z), el("span", { text: z.zone }))));
+  }
+  $("tuch-wahl").replaceChildren(
+    ...tuch.farben.map((f, i) =>
+      el("button", {
+        type: "button",
+        klasse: `tuch-farbe ${f.art}${i && tuch.farben[i - 1].art !== f.art ? " gruppe" : ""}`,
+        "--farbe": f.farbe,
+        "aria-label": `${f.name}, ${f.artName}`,
+        bei: { click: () => wähleTuch(i) },
+      }),
+    ),
+  );
+  $("tuch-hinweis").textContent = grund ? "Tippe auf eine Farbe und sieh sie an dir." : "Tippe auf eine Farbe und sieh sie neben deinen Tönen.";
+  document.querySelector(".tuch-fuss").hidden = !tuch.farben.length;
+  if (tuch.farben.length) zeigeTuch(0);
+}
+
+function zeigeTuch(index) {
+  const f = tuch.farben[index];
+  if (!f) return;
+  tuch.index = index;
+  $("farbtuch").style.setProperty("--tuch", f.farbe);
+  $("farbtuch").dataset.schrift = schriftAuf(f.farbe);
+  $("tuch-art").textContent = f.artName;
+  $("tuch-name").textContent = f.name;
+  $("tuch-grund").textContent = groß(f.begründung || "");
+  const sichtbar = tuch.bilder.get(f.anprobe) || tuch.bilder.get(tuch.grund);
+  for (const knoten of tuch.bilder.values()) {
+    knoten.classList.toggle("da", knoten === sichtbar);
+    knoten.alt = knoten === sichtbar ? `Dein Gesicht neben der Farbe ${f.name}` : "";
+  }
+  [...$("tuch-wahl").children].forEach((knopf, i) => knopf.setAttribute("aria-pressed", String(i === index)));
+  const reihe = $("tuch-wahl");
+  const knopf = reihe.children[index];
+  reihe.scrollTo({ left: knopf.offsetLeft - (reihe.clientWidth - knopf.offsetWidth) / 2, behavior: ruhig() ? "instant" : "smooth" });
+}
+
+/** Eine Wahl der Kundin beendet die Vorführung. */
+function wähleTuch(index) {
+  tuch.lauf++;
+  zeigeTuch((index + tuch.farben.length) % tuch.farben.length);
+}
+
+function verbindeTuch() {
+  const fläche = $("tuch-bild");
+  let beginn = null;
+  fläche.addEventListener("pointerdown", (e) => (beginn = e.clientX));
+  fläche.addEventListener("pointercancel", () => (beginn = null));
+  fläche.addEventListener("pointerup", (e) => {
+    if (beginn === null || !tuch.farben.length) return;
+    const weg = e.clientX - beginn;
+    beginn = null;
+    wähleTuch(tuch.index + (weg > 40 ? -1 : 1)); // Tippen oder nach links wischen: nächste Farbe
+  });
+  $("tuch-wahl").addEventListener("keydown", (e) => {
+    const schritt = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (!schritt) return;
+    e.preventDefault();
+    wähleTuch(tuch.index + schritt);
+    $("tuch-wahl").children[tuch.index].focus();
+  });
+}
+
+// --- Auswahl: von allen Farben zu den eigenen ------------------------------------------------
+
+function füllRaster(raster, auswahl) {
+  raster.classList.remove("gewaehlt");
+  raster.replaceChildren(
+    ...auswahl.farben.map((f, i) => el("span", { klasse: f.gewählt ? "eigene" : "", "--farbe": f.farbe, "--i": String(i) })),
+  );
+}
+
+const auswahlBeobachter = new IntersectionObserver(
+  (einträge) => {
+    for (const { isIntersecting, target } of einträge) {
+      if (!isIntersecting) continue;
+      auswahlBeobachter.unobserve(target);
+      target.classList.add("gewaehlt");
+    }
+  },
+  { threshold: 0.7 },
+);
+
+function renderAuswahl(ansicht) {
+  const auswahl = auswahlAnsicht(ansicht);
+  const anzahl = auswahl ? auswahl.anzahl : ansicht.kraftfarben.length + ansicht.alltag.length;
+  $("auswahl").hidden = !anzahl;
+  $("auswahl-raster").hidden = !auswahl;
+  $("auswahl-titel").textContent = auswahl ? `${auswahl.gesamt} Farben verglichen. ${anzahl} sind deine.` : `${anzahl} Farben sind deine.`;
+  $("auswahl-text").textContent = auswahl
+    ? "EStyle hat jede dieser Farben einzeln mit deinen Merkmalen verglichen. Die passendsten bleiben, fast gleiche Töne fallen weg."
+    : "Sie passen am besten zu deinen Merkmalen.";
+  if (auswahl) {
+    füllRaster($("auswahl-raster"), auswahl);
+    auswahlBeobachter.observe($("auswahl-raster"));
+  }
+  $("warum-text").textContent = ansicht.erklärung || "";
+  $("warum-karte").hidden = !ansicht.erklärung;
+}
+
+/** Augenmaß gegen Messung. Rechts stehen nur Zahlen aus diesem Farbpass. */
+function renderUnterschied(ansicht) {
+  const töne = anzahlTöne(ansicht.zonen);
+  const auswahl = auswahlAnsicht(ansicht);
+  const q = ansicht.qualität;
+  const farben = [...ansicht.kraftfarben, ...ansicht.alltag].filter((f) => f.farbe);
+  const begründet = farben.length > 1 && farben.every((f) => f.begründung);
+  const zeilen = [
+    töne ? ["Ein prüfender Blick", String(töne), "Farbtöne einzeln an dir gemessen"] : null,
+    auswahl ? ["Eine von vier Jahreszeiten", String(auswahl.anzahl), `eigene Farben, ausgewählt aus ${auswahl.gesamt}`] : null,
+    begründet ? ["„Das steht dir.“", String(farben.length), "Begründungen, eine zu jeder Farbe"] : null,
+    q && q.sicher ? ["Immer eine Antwort, auch bei schlechtem Licht", `${q.sicher}/${q.gesamt}`, "Merkmale sicher gemessen, der Rest ist offen gekennzeichnet"] : null,
+  ].filter(Boolean);
+  if (q && q.sicher && q.sicher === q.gesamt) zeilen.at(-1)[2] = "Merkmale sicher gemessen";
+  $("unterschied").closest("section").hidden = !zeilen.length;
+  $("unterschied").replaceChildren(
+    ...zeilen.map(([blick, zahl, messung]) =>
+      el(
+        "li",
+        {},
+        el("p", { klasse: "nach-blick" }, el("span", { klasse: "seite", text: "Nach Augenmaß" }), blick),
+        el("p", { klasse: "nach-messung" }, el("span", { klasse: "seite", text: "Mit EStyle" }), el("strong", { text: zahl }), el("span", { text: messung })),
+      ),
+    ),
+  );
+}
+
+function renderWeiter(ansicht) {
+  const look = ansicht.makeup && (ansicht.makeup.looks[1] || ansicht.makeup.looks[0]);
+  const metall = ansicht.schmuck && ansicht.schmuck.metalle.find((m) => m.bild);
+  const ziele = [
+    look && look.bild ? ["Make-up", look.bild, "styling", "makeup-karte", ""] : null,
+    metall ? ["Schmuck", metall.bild, "styling", "schmuck-karte", "frei"] : null,
+    ansicht.video ? ["Film", ansicht.porträt, "mehr", "film-titel", "film"] : null,
+  ].filter(Boolean);
+  $("weiter").hidden = !ziele.length;
+  $("weiter-liste").replaceChildren(
+    ...ziele.map(([titel, pfad, tab, ziel, klasse]) =>
+      el(
+        "li",
+        {},
+        el(
+          "button",
+          { type: "button", klasse: "weiter-knopf", bei: { click: () => springe(tab, ziel) } },
+          el("span", { klasse: `weiter-bild ${klasse}` }, pfad ? bild(pfad, "") : null),
+          el("span", { klasse: "weiter-titel", text: titel }),
+        ),
+      ),
+    ),
+  );
+}
+
+async function springe(tab, ziel) {
+  wähleTab(tab);
+  await warte(320); // nach dem Übergang zwischen den Bereichen
+  $(ziel).scrollIntoView({ block: "center", behavior: ruhig() ? "instant" : "smooth" });
+}
+
 // --- Ergebnis ----------------------------------------------------------------------------
 
 function farbpassDatei(pfad) {
@@ -573,28 +777,17 @@ function renderErgebnis(ansicht) {
   $("held-kicker").textContent = ansicht.erstellt
     ? `Dein Farbpass · ${new Date(ansicht.erstellt).toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric" })}`
     : "Dein Farbpass";
-  $("held-bild").replaceChildren(...(ansicht.porträt ? [bild(ansicht.porträt, "")] : []));
-  $("held-bild").hidden = !ansicht.porträt;
-  $("farbreihe").replaceChildren(...farbfächer(ansicht.kraftfarben.filter((f) => f.farbe).slice(0, 7)));
-  renderQualität(ansicht.qualität);
-  $("achsen").replaceChildren(...ansicht.achsen.map(achsenZeile));
-  $("achsen").closest("section").hidden = ansicht.achsen.length === 0;
+  renderTuch(ansicht);
+  renderMerkmale(ansicht);
   $("zonen-kicker").textContent = ansicht.basisBilder > 1 ? `Gemessen auf ${ansicht.basisBilder} Bildern` : "Gemessen";
-  $("zonen").replaceChildren(...ansicht.zonen.map(zonenKarte));
-  $("zonen").closest("section").hidden = ansicht.zonen.length === 0;
+  const töne = anzahlTöne(ansicht.zonen);
+  $("zonen-titel").textContent = töne > ansicht.zonen.length ? `${töne} Farbtöne. Alle von dir.` : "Deine eigenen Töne.";
+  $("zonen").replaceChildren(...ansicht.zonen.filter((z) => z.farbe).map(codeZeile));
+  $("farbcode").hidden = ansicht.zonen.length === 0;
   renderVertrauen(ansicht);
-  $("warum-text").textContent = ansicht.erklärung || "";
-  const begründet = ansicht.kraftfarben.filter((f) => f.farbe && f.begründung).slice(0, 3);
-  $("ableitung").replaceChildren(
-    ...begründet.map((f) =>
-      el(
-        "li",
-        {},
-        el("button", { type: "button", klasse: "ableitung-knopf", bei: { click: () => öffneFarbblatt(f) } }, punkt(f.farbe), textBlock(f.name, f.begründung)),
-      ),
-    ),
-  );
-  $("warum-karte").hidden = !ansicht.erklärung && !begründet.length;
+  renderAuswahl(ansicht);
+  renderUnterschied(ansicht);
+  renderWeiter(ansicht);
   renderFarben(ansicht);
   renderStyling(ansicht);
   renderMehr(ansicht);
@@ -608,27 +801,15 @@ function bild(pfad, alt, klasse) {
   return knoten;
 }
 
-function renderQualität(q) {
-  $("qualitaet").hidden = !q;
-  $("gate-karte-titel").closest("section").hidden = !q;
-  if (!q) return;
-  $("gate-segmente").replaceChildren(
-    ...q.merkmale.map((m, i) => el("span", { klasse: m.sicher ? "voll" : "", "--i": String(i) })),
-  );
-  $("gate-titel").textContent = q.titel;
-  $("gate-liste").replaceChildren(
-    ...q.merkmale.map((m) =>
-      el(
-        "li",
-        { klasse: m.sicher ? "gate-zeile sicher" : m.neueAufnahme ? "gate-zeile neu" : "gate-zeile offen" },
-        el("span", { klasse: "gate-symbol", "aria-hidden": "true" }),
-        el("span", { klasse: "gate-merkmal", text: m.merkmal }),
-        el("span", { klasse: "gate-status", text: m.status }),
-      ),
-    ),
-  );
-  $("gate-handlung").textContent = q.handlung;
-  $("gate-schritt").hidden = !q.handlung;
+/** Die vier Merkmale mit ihrem Stand aus dem Quality Gate. */
+function renderMerkmale(ansicht) {
+  const q = ansicht.qualität;
+  $("merkmale-karte").hidden = !q && !ansicht.achsen.length;
+  $("gate-titel").textContent = q && q.titel ? `${q.titel}.` : "Deine Merkmale.";
+  const stand = new Map((q ? q.merkmale : []).map((m) => [m.merkmal, m]));
+  $("achsen").replaceChildren(...ansicht.achsen.map((a) => achsenZeile(a, stand.get(a.achse), ansicht.zonen)));
+  $("gate-handlung").textContent = q ? q.handlung : "";
+  $("gate-schritt").hidden = !q || !q.handlung;
 }
 
 function skalaVerlauf(achse) {
@@ -638,24 +819,35 @@ function skalaVerlauf(achse) {
   return `linear-gradient(90deg, ${farben.map((f, i) => `${f} ${i * teil}% ${(i + 1) * teil}%`).join(", ")})`;
 }
 
-function achsenZeile(achse) {
+function achsenZeile(achse, stand, zonen) {
+  // Kontrast: statt der Stufen die gemessenen Helligkeiten selbst
+  const punkte = achse.achse === "Kontrast" && !achse.offen ? helligkeiten(zonen) : [];
+  const status = stand ? stand.status : achse.marke;
   return el(
     "li",
     { klasse: achse.offen ? "achse offen" : "achse" },
-    el(
-      "div",
-      { klasse: "achse-kopf" },
-      el("span", { klasse: "achse-name", text: achse.achse }),
-      achse.marke && !achse.offen ? el("span", { klasse: "etikett", text: achse.marke }) : null,
-    ),
+    el("span", { klasse: "achse-name", text: achse.achse }),
     el("p", { klasse: "achse-wert", text: achse.offen ? "Noch offen" : groß(achse.wert) }),
-    el("p", { klasse: "achse-bedeutung", text: achse.bedeutung }),
+    punkte.length > 1
+      ? el(
+          "div",
+          { klasse: "skala helligkeit", role: "img", "aria-label": `Gemessene Helligkeit von dunkel nach hell: ${punkte.map((p) => p.zone).join(", ")}` },
+          el("span", { klasse: "spanne", "--von": String(punkte[0].lage), "--bis": String(punkte.at(-1).lage) }),
+          ...punkte.map((p) => el("span", { klasse: "skala-punkt farbig", "--pos": String(p.lage), "--farbe": p.farbe })),
+        )
+      : el(
+          "div",
+          { klasse: "skala", "--skala": achse.skala.length ? skalaVerlauf(achse) : undefined, "aria-hidden": "true" },
+          achse.position === null ? null : el("span", { klasse: "skala-punkt", "--pos": String(achse.position) }),
+        ),
     el(
       "div",
-      { klasse: "skala", "--skala": achse.skala.length ? skalaVerlauf(achse) : undefined, "aria-hidden": "true" },
-      achse.position === null ? null : el("span", { klasse: "skala-punkt", "--pos": String(achse.position) }),
+      { klasse: "skala-enden", "aria-hidden": "true" },
+      el("span", { text: punkte.length > 1 ? "dunkel" : achse.enden[0] }),
+      el("span", { text: punkte.length > 1 ? "hell" : achse.enden[1] }),
     ),
-    el("div", { klasse: "skala-enden", "aria-hidden": "true" }, el("span", { text: achse.enden[0] }), el("span", { text: achse.enden[1] })),
+    el("p", { klasse: "achse-bedeutung", text: achse.bedeutung }),
+    status ? el("p", { klasse: stand && stand.sicher ? "achse-stand sicher" : "achse-stand", text: status }) : null,
   );
 }
 
@@ -682,28 +874,24 @@ function ring(zone, klein = false) {
   });
 }
 
-function zonenKarte(zone) {
-  const anteile = zone.spektrum.length
-    ? el(
-        "div",
-        { klasse: "spektrum", "aria-hidden": "true" },
-        ...zone.spektrum.map((ton) =>
-          el(
-            "span",
-            { klasse: "spektrum-ton", "--farbe": ton.farbe, "--anteil": String(ton.anteil) },
-            ton.anteil >= 0.24 ? el("span", { klasse: "spektrum-anteil", text: `${Math.round(ton.anteil * 100)} %` }) : null,
-          ),
-        ),
-      )
-    : null;
+/** Eine Zeile des Farbcodes: alle Töne einer Zone, so breit wie ihr Anteil. */
+function codeZeile(zone) {
+  const töne = zone.spektrum.length ? zone.spektrum : [{ farbe: zone.farbe, anteil: 1 }];
   return el(
     "li",
-    { klasse: zone.sicher ? "zone" : "zone unsicher" },
-    ring(zone),
-    el("h3", { klasse: "zone-titel", text: zone.zone }),
-    el("p", { klasse: zone.sicher ? "zone-text leise" : "zone-text etikett", text: zone.text }),
-    anteile,
-    zone.beschriftung ? el("p", { klasse: "zone-beschriftung leise", text: zone.beschriftung }) : null,
+    { klasse: "code-zeile" },
+    el(
+      "div",
+      { klasse: "code-kopf" },
+      el("h3", { klasse: "code-zone", text: zone.zone }),
+      el("span", { klasse: "code-text", text: zone.text }),
+      el("span", { klasse: "code-wert", text: zone.farbe.toUpperCase() }),
+    ),
+    el(
+      "div",
+      { klasse: "code-band", "aria-hidden": "true" },
+      ...töne.map((ton, i) => el("span", { "--farbe": ton.farbe, "--anteil": String(ton.anteil), "--i": String(i) })),
+    ),
   );
 }
 
@@ -1629,9 +1817,10 @@ function verbindeOberfläche() {
   $("farbpass-knopf").addEventListener("click", erstelleFarbpass);
   $("neu-starten").addEventListener("click", starteNeu);
   $("scan-starten").addEventListener("click", () => öffneScanner());
-  $("held-scan").addEventListener("click", () => öffneScanner());
   $("probe-messen").addEventListener("click", () => öffneScanner({ probe: true }));
-  for (const id of ["premiere-zu", "premiere-weiter"]) $(id).addEventListener("click", () => $("premiere").close());
+  $("premiere-zu").addEventListener("click", () => $("premiere").close());
+  $("premiere").addEventListener("close", führeFarbenVor);
+  verbindeTuch();
   $("scan-halten").addEventListener("click", halteScan);
   $("scan-fertig").addEventListener("click", schließeScanner);
   $("scanner-zu").addEventListener("click", schließeScanner);

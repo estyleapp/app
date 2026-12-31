@@ -279,6 +279,8 @@ Fett gedruckte Felder sind Pflicht, alle anderen dürfen fehlen oder leer sein.
 | `partner` | `{ name, hex, regel }` oder `null` |
 | `anprobe` | Bildpfad oder `null`: Foto in dieser Farbe |
 
+Die App zeigt zusätzlich, wie aus allen verglichenen Farben die eigenen werden („124 Farben verglichen“). Die Liste dafür steht in der App (`BIBLIOTHEK` in `static/js/logik.js`, Stand `estyle_vision` 0.2.0). Enthält das Ergebnis eine Farbe, die dort fehlt, entfällt diese Darstellung. **Ändert sich die Farbbibliothek der Auswertung, MUSS die Liste in der App mitgeändert werden.**
+
 #### Zone
 
 | Feld | Inhalt |

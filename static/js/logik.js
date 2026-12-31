@@ -617,6 +617,70 @@ export function farbpassAnsicht(mappe) {
   };
 }
 
+// --- Farbtuch, Auswahl und Messfakten ------------------------------------------------------
+
+// Alle Farben, mit denen die Farbanalyse jede Person vergleicht (estyle_vision 0.2.0,
+// color_recommendation._all_colours), nach Farbton sortiert, Neutrale am Ende.
+const BIBLIOTHEK = Object.freeze(
+  (
+    "D9A7B4 E43B7A D24B78 9E5A6B EEA9B8 C2185B 6B1F35 E9C9CE C69AA0 C8375A A5203E 722F37 B98A8C B3123A 8E0F2B F08A8A " +
+    "D01E2F D7383B 9B111E 6E2C22 E4674F D9412B D8B0A6 F4A28C B5533A C48E7E 8F2A10 C27A62 8A3B1E 9B5A3C 4B2A1A F5B79A " +
+    "E8762B 6B4E3D 9A5B2E D8731F B5733A 7A6352 F28C28 F2B27E 5A4636 8B6A4E 6E4B2A 9C8670 C98B2B B08A57 E8A317 C4932F " +
+    "D8C3A5 C9A02A C9A227 EAD9B8 FFD23F EDE3C8 F3E5AB F4E04D 9C9467 6B6B3A B5D46B B5E550 4A5A2B A8C686 7D8C6E 4C9A2A " +
+    "34522A 9CAE97 669966 1F4D36 BDE8D2 1E3B2F 1F7A5B 3E9C7A 3F7F68 009B77 6E9A8A 98D7C2 3FD0B0 6CC5C1 17A2A0 4FA3A5 " +
+    "2E6E73 B8E2F2 1F6F8B 8EC1E6 4A6079 34435A 1F2A44 5072C8 2A4B9B 1F4FB0 1B2A6B A79BC4 6A3D9A 8A5FA8 C3A6D4 B565A7 " +
+    "9C7C93 4E2A44 5B2A4A 3E2331 C2187A F7A8C8 B0236E 8C3A5E F7F7F5 F3F1EA EFEBE0 E9E1CC D9D7D2 BCCCDD C4C8CC C6BCAF " +
+    "A7B8C8 B8AEA0 8796A8 8A8A88 8C8178 6E8494 7E7066 5A6068 3C3F44 2B3440 3A2A22 141414"
+  )
+    .split(" ")
+    .map((wert) => `#${wert}`),
+);
+
+/** Der Weg von allen verglichenen Farben zu den eigenen. Kennt die App eine der Farben nicht
+ * (neuere Fassung der Farbanalyse), stimmt ihre Liste nicht mehr und sie zeigt nichts. */
+export function auswahlAnsicht(ansicht) {
+  const eigene = new Set([...ansicht.kraftfarben, ...ansicht.alltag].map((f) => f.hex).filter(Boolean));
+  if (!eigene.size || [...eigene].some((hex) => !BIBLIOTHEK.includes(hex))) return null;
+  return {
+    gesamt: BIBLIOTHEK.length,
+    anzahl: eigene.size,
+    farben: BIBLIOTHEK.map((hex) => ({ farbe: hex, gewählt: eigene.has(hex) })),
+  };
+}
+
+const MAX_VERGLEICH = 3;
+
+/** Die Farben des Farbtuchs: erst Kraftfarben, dann Alltag, zum Vergleich einige No-Go-Farben. */
+export function tuchFarben(ansicht) {
+  const mit = (liste, art, name) => liste.filter((f) => f.farbe).map((f) => ({ ...f, art, artName: name }));
+  return [
+    ...mit(ansicht.kraftfarben, "kraft", "Kraftfarbe"),
+    ...mit(ansicht.alltag, "alltag", "Alltagsfarbe"),
+    ...mit(ansicht.vorsicht.farben, "vorsicht", "Zum Vergleich: No-Go-Farbe")
+      .slice(0, MAX_VERGLEICH)
+      .map((f) => ({ ...f, begründung: f.warum })),
+  ];
+}
+
+/** Ob auf einer Farbfläche dunkle oder helle Schrift besser lesbar ist (Kontrast nach WCAG). */
+export function schriftAuf(hex) {
+  const [r, g, b] = kanäle(hex).map(linear);
+  const hell = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return (hell + 0.05) / 0.05 >= 1.05 / (hell + 0.05) ? "dunkel" : "hell";
+}
+
+/** Gemessene Helligkeit der Zonen (L* von 0 bis 1), von dunkel nach hell. */
+export function helligkeiten(zonen) {
+  return zonen
+    .filter((z) => z.farbe)
+    .map((z) => ({ zone: z.zone, farbe: z.farbe, lage: labAusHex(z.farbe)[0] / 100 }))
+    .sort((a, b) => a.lage - b.lage);
+}
+
+export function anzahlTöne(zonen) {
+  return zonen.filter((z) => z.farbe).reduce((summe, z) => summe + z.spektrum.length, 0);
+}
+
 /** Wo die Kundin auf dem Weg steht: 1 Aufnehmen, 2 Messen, 3 Farbpass. */
 export function wegSchritt(ansicht) {
   if (ansicht.titel) return 3;
@@ -626,10 +690,9 @@ export function wegSchritt(ansicht) {
 /** Die Enthüllung zeigt nur, was wirklich gemessen wurde. Ohne Messwerte oder Farben: keine. */
 export function enthüllung(ansicht) {
   const zonen = ansicht.zonen.filter((z) => z.farbe);
-  const farben = ansicht.kraftfarben.filter((f) => f.farbe).slice(0, 7);
-  if (ansicht.zustand !== "fertig" || !ansicht.titel || !zonen.length || !farben.length) return null;
-  const töne = zonen.reduce((summe, z) => summe + z.spektrum.length, 0);
-  return { zonen, farben, töne, titel: ansicht.titel, wirkung: ansicht.wirkung || "" };
+  const farben = ansicht.kraftfarben.some((f) => f.farbe);
+  if (ansicht.zustand !== "fertig" || !ansicht.titel || !zonen.length || !farben) return null;
+  return { zonen, töne: anzahlTöne(zonen), auswahl: auswahlAnsicht(ansicht) };
 }
 
 export function anzahlText(anzahl, grenzen = GRENZEN) {

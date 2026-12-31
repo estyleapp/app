@@ -1121,40 +1121,6 @@ button,
   content: counter(herleitung) ". ";
 }
 
-.ableitung {
-  list-style: none;
-  margin: 0.6rem 0 1.1rem;
-  padding: 0;
-}
-
-.ableitung:empty {
-  display: none;
-}
-
-.ableitung-knopf {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: center;
-  gap: 0.9rem;
-  width: 100%;
-  padding: 0.7rem 0;
-  border: 0;
-  border-bottom: 1px solid var(--sand);
-  background: transparent;
-  color: inherit;
-  text-align: left;
-}
-
-.ableitung-knopf .punkt-farbe {
-  width: 3rem;
-  height: 3rem;
-}
-
-.ableitung-knopf .liste-titel,
-.ableitung-knopf .liste-text {
-  display: block;
-}
-
 /* Enthüllung: erst die gemessenen Töne, dann die Farben daraus */
 
 .premiere {
@@ -1228,19 +1194,6 @@ button,
 @keyframes tonring {
   from { opacity: 0; transform: scale(0.5); }
   to { opacity: 1; transform: none; }
-}
-
-.premiere .farbreihe {
-  width: 100%;
-}
-
-.premiere[data-phase="messen"] :is(.farbreihe, .wirkung, .haupt-hell),
-.premiere[data-phase="farben"] .premiere-zonen {
-  display: none;
-}
-
-.premiere[data-phase="farben"] :is(h2, .wirkung, .haupt-hell) {
-  animation: erscheinen 700ms ease both;
 }
 
 /* Farbmessung ohne Farbpass: die gemessene Farbe wird groß gezeigt */
@@ -1499,57 +1452,11 @@ button,
 
 /* Ergebnis */
 
-.enthuellung {
-  position: relative;
-  overflow: hidden;
-  margin: 0 0 1.25rem;
-  padding: clamp(1.8rem, 6vw, 3rem) clamp(1.4rem, 5vw, 2.6rem);
-  border-radius: var(--rund-gross);
-  background-image: radial-gradient(120% 80% at 100% 0%, rgba(197, 160, 89, 0.28), rgba(197, 160, 89, 0) 60%),
-    radial-gradient(90% 70% at 0% 100%, rgba(74, 52, 38, 0.9), rgba(74, 52, 38, 0) 70%);
-  box-shadow: var(--schatten-tief);
-  animation: erscheinen 700ms ease both;
-}
-
-.dunkel .farbwelt {
-  font-size: clamp(2.3rem, 9vw, 3.8rem);
-  color: var(--weiss);
-  outline: none;
-}
-
 .dunkel .wirkung {
   font-family: var(--serif);
   font-style: italic;
   font-size: 1.2rem;
   color: var(--sand);
-}
-
-.farbreihe {
-  position: relative;
-  height: 10.5rem;
-  margin: 1.4rem 0 1.2rem;
-}
-
-.blatt {
-  position: absolute;
-  left: 50%;
-  bottom: 0;
-  width: 3.4rem;
-  height: 9.5rem;
-  margin-left: -1.7rem;
-  border-radius: 999px;
-  background: var(--farbe, var(--sand));
-  border: 2px solid rgba(255, 255, 255, 0.85);
-  box-shadow: var(--schatten-farbe);
-  transform-origin: 50% 95%;
-  transform: rotate(var(--winkel, 0deg));
-  animation: auffaechern 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  animation-delay: calc(var(--i, 0) * 80ms + 250ms);
-}
-
-@keyframes auffaechern {
-  from { transform: rotate(0deg) translateY(1.5rem); opacity: 0; }
-  to { transform: rotate(var(--winkel, 0deg)); opacity: 1; }
 }
 
 .farben {
@@ -2170,186 +2077,12 @@ body.app-modus main {
   font-size: 0.85rem;
 }
 
-.enthuellung .haupt-hell {
-  margin-top: 0.4rem;
-}
-
 .nachlegen:not([hidden]) {
   animation: erscheinen 800ms ease both;
 }
 
 .nachlegen .aktionen {
   justify-content: flex-start;
-}
-
-.held-scan {
-  display: grid;
-  justify-items: start;
-  gap: 0.35rem;
-  margin-top: 0.9rem;
-}
-
-.held-scan p {
-  margin: 0;
-}
-
-.dunkel .scan-link {
-  min-height: 2.75rem;
-  padding: 0.4rem 0;
-  border: 0;
-  background: transparent;
-  color: var(--gold);
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 0.22em;
-}
-
-/* Held mit Porträt und Quality Gate */
-
-.held-bild {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-}
-
-.held-bild img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 50% 20%;
-  animation: einblenden 900ms ease both;
-}
-
-.held-bild::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image: linear-gradient(180deg, rgba(44, 30, 22, 0.42) 0%, rgba(44, 30, 22, 0.05) 26%,
-    rgba(44, 30, 22, 0.6) 48%, rgba(44, 30, 22, 0.88) 64%, rgba(44, 30, 22, 0.97) 100%);
-}
-
-.held-inhalt {
-  position: relative;
-  z-index: 1;
-}
-
-.enthuellung:has(.held-bild:not([hidden])) .held-kicker {
-  margin-top: 10rem;
-}
-
-.gate-marke {
-  display: inline-grid;
-  gap: 0.4rem;
-  margin: 0 0 1.4rem;
-  padding: 0.75rem 1rem 0.7rem;
-  border: 1px solid rgba(197, 160, 89, 0.5);
-  border-radius: var(--rund-mittel);
-  background-color: rgba(44, 30, 22, 0.6);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-}
-
-.dunkel .gate-marke .kicker {
-  margin: 0;
-  font-size: 0.68rem;
-}
-
-.gate-segmente {
-  display: flex;
-  gap: 0.3rem;
-}
-
-.gate-segmente span {
-  width: 2.3rem;
-  height: 0.34rem;
-  border: 1px solid var(--gold);
-  border-radius: 999px;
-  animation: erscheinen 400ms ease both;
-  animation-delay: calc(var(--i, 0) * 90ms + 300ms);
-}
-
-.gate-segmente span.voll {
-  background: var(--gold);
-}
-
-.dunkel .gate-titel {
-  margin: 0;
-  font-size: 0.86rem;
-  color: var(--sand);
-}
-
-.dunkel .held-kicker {
-  margin-bottom: 0.3rem;
-}
-
-.gate-liste {
-  list-style: none;
-  margin: 1.1rem 0;
-  padding: 0;
-  border: 1px solid var(--sand);
-  border-radius: var(--rund-mittel);
-}
-
-.gate-zeile {
-  display: grid;
-  grid-template-columns: 1.8rem 1fr auto;
-  align-items: center;
-  gap: 0.8rem;
-  padding: 0.85rem 1rem;
-  border-bottom: 1px solid var(--sand);
-}
-
-.gate-zeile:last-child {
-  border-bottom: 0;
-}
-
-.gate-merkmal {
-  font-family: var(--serif);
-  font-size: 1.2rem;
-}
-
-.gate-status {
-  font-size: 0.85rem;
-  font-weight: 600;
-  text-align: right;
-  color: var(--cocoa);
-}
-
-.gate-zeile.sicher .gate-status {
-  color: var(--espresso);
-}
-
-.gate-symbol {
-  display: grid;
-  place-items: center;
-  width: 1.7rem;
-  height: 1.7rem;
-  border-radius: 50%;
-  font-size: 0.85rem;
-  font-weight: 700;
-  line-height: 1;
-}
-
-.gate-zeile.sicher .gate-symbol {
-  background: var(--espresso);
-  color: var(--weiss);
-}
-
-.gate-zeile.sicher .gate-symbol::before {
-  content: "✓";
-}
-
-.gate-zeile.neu .gate-symbol {
-  border: 1.5px solid var(--cocoa);
-  color: var(--cocoa);
-}
-
-.gate-zeile.neu .gate-symbol::before {
-  content: "↻";
-}
-
-.gate-zeile.offen .gate-symbol {
-  border: 1.5px dashed var(--gold);
 }
 
 .gate-schritt {
@@ -2370,37 +2103,6 @@ body.app-modus main {
 
 /* Farbsignatur */
 
-.signatur {
-  list-style: none;
-  margin: 0.6rem 0 0;
-  padding: 0;
-  display: grid;
-}
-
-.achse {
-  padding: 1.3rem 0 1.2rem;
-  border-top: 1px solid var(--sand);
-  animation: erscheinen 420ms ease both;
-}
-
-.achse:first-child {
-  border-top: 0;
-}
-
-.achse-kopf {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-}
-
-.achse-name {
-  font-size: 0.74rem;
-  font-weight: 600;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--text-leise);
-}
-
 .etikett {
   display: inline-block;
   justify-self: center;
@@ -2412,31 +2114,11 @@ body.app-modus main {
   color: var(--espresso);
 }
 
-.achse-wert {
-  margin: 0.25rem 0 0.2rem;
-  font-family: var(--serif);
-  font-size: 1.95rem;
-  line-height: 1.1;
-}
-
-.achse.offen .achse-wert {
-  color: var(--cocoa);
-}
-
-.achse-bedeutung {
-  margin: 0 0 1rem;
-  font-size: 0.95rem;
-}
-
 .skala {
   position: relative;
   height: 0.7rem;
   border-radius: 999px;
   background: var(--skala, var(--sand));
-}
-
-.achse.offen .skala {
-  opacity: 0.4;
 }
 
 .skala-punkt {
@@ -2468,33 +2150,7 @@ body.app-modus main {
   color: var(--text-leise);
 }
 
-/* Gemessene Farben als Farbspektrum */
-
-.zonen {
-  list-style: none;
-  margin: 1.1rem 0 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.9rem;
-}
-
-.zone {
-  display: grid;
-  justify-items: center;
-  align-content: start;
-  gap: 0.2rem;
-  padding: 1.2rem 0.9rem 1rem;
-  text-align: center;
-  border: 1px solid transparent;
-  border-radius: var(--rund-mittel);
-  background: var(--wash);
-  animation: erscheinen 420ms ease both;
-}
-
-.zone.unsicher {
-  border-color: var(--gold);
-}
+/* Gemessene Farben als Ring */
 
 .ring {
   position: relative;
@@ -2529,52 +2185,572 @@ body.app-modus main {
   box-shadow: 0 0 0 2px var(--wash);
 }
 
-.zone-titel {
-  margin: 0;
-  font-size: 1.4rem;
+/* Farbtuch: das eigene Gesicht, daneben die eigene Farbe, randlos und ohne Verlauf */
+
+.app:has(#bereich-farbpass:not([hidden]) #ergebnis:not([hidden])):has(#stand[hidden]) .app-leiste {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
-.zone-text {
-  margin: 0 0 0.5rem;
+.farbtuch {
+  --schrift: #0d0705;
+  position: relative;
+  display: grid;
+  grid-template: "titel" auto "bild" 1fr "fuss" auto / minmax(0, 1fr);
+  align-items: center;
+  min-height: calc(100svh - 4.1rem - env(safe-area-inset-bottom)); /* bis zur Tab-Leiste */
+  margin: 0 calc(50% - 50vw) 0;
+  padding: calc(1.8rem + env(safe-area-inset-top)) max(var(--rand), calc(50vw - 23rem)) 1.6rem;
+  overflow: hidden;
+  text-align: center;
+  color: var(--schrift);
+  background-color: var(--tuch, var(--sand));
+  transition: background-color 800ms ease, color 400ms ease;
+}
+
+.farbtuch[data-schrift="hell"] {
+  --schrift: var(--weiss);
+}
+
+.tuch-titel {
+  grid-area: titel;
+}
+
+.farbtuch .kicker {
+  color: inherit;
+}
+
+.farbtuch .farbwelt {
+  margin: 0;
+  font-size: clamp(2.7rem, 12.5vw, 5rem);
+  line-height: 0.98;
+  letter-spacing: -0.025em;
+  outline: none;
+}
+
+.farbtuch .wirkung {
+  margin: 0.55rem 0 0;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 1.2rem;
+}
+
+.tuch-veraltet {
+  margin: 0.5rem 0 0;
   font-size: 0.9rem;
 }
 
-.spektrum {
-  display: flex;
-  gap: 2px;
-  width: 100%;
-  height: 0.6rem;
-  margin: 0.3rem 0 1.1rem;
-}
-
-.spektrum-ton {
+.tuch-bild {
+  grid-area: bild;
   position: relative;
-  flex: var(--anteil, 1) 1 0;
-  min-width: 4px;
-  background: var(--farbe, var(--sand));
+  justify-self: center;
+  width: min(74vw, 21rem);
+  aspect-ratio: 4 / 5;
+  margin: 1.3rem 0 -2.4rem;
+  overflow: hidden;
+  border-radius: 999px 999px 0 0;
+  cursor: pointer;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-mask-image: linear-gradient(#000 66%, transparent 97%);
+  mask-image: linear-gradient(#000 66%, transparent 97%);
 }
 
-.spektrum-ton:first-child {
-  border-radius: 999px 0 0 999px;
-}
-
-.spektrum-ton:last-child {
-  border-radius: 0 999px 999px 0;
-}
-
-.spektrum-anteil {
+.tuch-bild img {
   position: absolute;
-  top: 0.95rem;
-  left: 50%;
-  transform: translateX(-50%);
-  font-size: 0.7rem;
-  white-space: nowrap;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  color: transparent; /* fehlt das Bild, steht kein Alternativtext in der Fläche */
+  opacity: 0;
+  transition: opacity 800ms ease;
+  pointer-events: none;
+}
+
+.tuch-bild img.da {
+  opacity: 1;
+}
+
+.tuch-bild.ohne-bild {
+  width: min(100%, 24rem);
+  aspect-ratio: auto;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.1rem;
+  margin-bottom: 1.2rem;
+  border-radius: 0;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+.tuch-ring {
+  display: grid;
+  justify-items: center;
+  font-family: var(--serif);
+  font-size: 1.1rem;
+}
+
+.tuch-ring .ring {
+  box-shadow: 0 0 0 4px var(--weiss);
+}
+
+.tuch-ring .ring::after {
+  box-shadow: 0 0 0 4px var(--weiss);
+}
+
+.tuch-fuss {
+  grid-area: fuss;
+  position: relative;
+  min-width: 0;
+}
+
+.tuch-text {
+  display: grid;
+  align-content: end;
+  min-height: 7.4rem;
+}
+
+.tuch-text p,
+.tuch-hinweis {
+  margin: 0;
+}
+
+.tuch-art {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.tuch-name {
+  font-family: var(--serif);
+  font-size: clamp(2rem, 9vw, 2.9rem);
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+}
+
+.tuch-grund {
+  font-size: 1rem;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+
+.tuch-wahl {
+  position: relative;
+  display: flex;
+  gap: 0.55rem;
+  margin: 0.9rem calc(-1 * var(--rand)) 0;
+  padding: 0.45rem var(--rand);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.tuch-wahl::before,
+.tuch-wahl::after {
+  content: "";
+  margin: auto;
+}
+
+.tuch-farbe {
+  position: relative;
+  flex: none;
+  width: 2.9rem;
+  height: 2.9rem;
+  padding: 0;
+  border: 2px solid var(--weiss);
+  border-radius: 50%;
+  background: var(--farbe);
+  box-shadow: 0 0 0 1px rgba(13, 7, 5, 0.35);
+  transition: transform 220ms ease, box-shadow 220ms ease;
+}
+
+.tuch-farbe.gruppe {
+  margin-left: 0.9rem;
+}
+
+.tuch-farbe[aria-pressed="true"] {
+  transform: scale(1.12);
+  box-shadow: 0 0 0 3px var(--schrift);
+}
+
+.tuch-farbe.vorsicht::after {
+  content: "";
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: calc(50% - 1px);
+  height: 2px;
+  background: var(--weiss);
+  box-shadow: 0 0 0 1px rgba(13, 7, 5, 0.35);
+  transform: rotate(-45deg);
+}
+
+.farbtuch :focus-visible {
+  outline-color: var(--schrift);
+}
+
+.tuch-hinweis {
+  font-size: 0.88rem;
+}
+
+/* Farbcode: die gemessenen Töne als Bänder */
+
+.karte.farbcode {
+  border: 0;
+  overflow: hidden;
+  background-color: var(--espresso);
+}
+
+.code {
+  list-style: none;
+  display: grid;
+  gap: 1.35rem;
+  margin: 1.5rem calc(-1 * clamp(1.25rem, 4vw, 2rem)) 0;
+  padding: 0;
+}
+
+.code-kopf {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: baseline;
+  gap: 0.7rem;
+  margin-bottom: 0.45rem;
+  padding: 0 clamp(1.25rem, 4vw, 2rem);
+}
+
+.code-zone {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.code-text {
+  font-size: 0.9rem;
+  color: var(--sand);
+}
+
+.code-wert {
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  color: var(--sand);
+}
+
+.code-band {
+  display: flex;
+  height: 5.2rem;
+}
+
+.code-band span {
+  flex: var(--anteil, 1) 1 0;
+  min-width: 6px;
+  background: var(--farbe);
+}
+
+/* Vier Merkmale mit Prüfstatus */
+
+.signatur {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0 2.4rem;
+  margin: 0.8rem 0 0;
+  padding: 0;
+}
+
+.achse {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-content: start;
+  align-items: baseline;
+  padding: 1.2rem 0 1.3rem;
+  border-top: 1px solid var(--sand);
+}
+
+.achse > :not(.achse-name, .achse-stand) {
+  grid-column: 1 / -1;
+}
+
+.achse-name {
+  grid-area: 1 / 1;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.achse-stand {
+  grid-area: 1 / 2;
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--cocoa);
+}
+
+.achse-stand.sicher {
+  color: var(--espresso);
+}
+
+.achse-stand.sicher::before {
+  content: "✓ ";
+}
+
+.achse-wert {
+  margin: 0.1rem 0 0.75rem;
+  font-family: var(--serif);
+  font-size: 2.3rem;
+  line-height: 1.05;
+}
+
+.achse.offen .achse-wert {
+  color: var(--cocoa);
+}
+
+.achse-bedeutung {
+  margin: 0.55rem 0 0;
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+.skala.helligkeit {
+  height: 1.5rem;
+  margin-inline: 0;
+  background: linear-gradient(90deg, #141210, #f7f4ef);
+  box-shadow: var(--schatten-innen);
+}
+
+.skala.helligkeit .spanne {
+  position: absolute;
+  top: -0.5rem;
+  left: calc(var(--von) * 100%);
+  right: calc((1 - var(--bis)) * 100%);
+  height: 2px;
+  background: var(--espresso);
+}
+
+.skala-punkt.farbig {
+  background: var(--farbe);
+  border: 2px solid var(--weiss);
+  box-shadow: 0 0 0 1px rgba(13, 7, 5, 0.4);
+}
+
+.skala-punkt.farbig::after {
+  display: none;
+}
+
+/* Auswahl: von allen verglichenen Farben zu den eigenen */
+
+.auswahl .haupt {
+  margin-top: 1.4rem;
+}
+
+.auswahl .aufklapper {
+  margin-top: 1.2rem;
+}
+
+.auswahl-raster {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 5px;
+  margin-top: 1.2rem;
+}
+
+.auswahl-raster span {
+  aspect-ratio: 1;
+  border-radius: 24%;
+  background: var(--farbe);
+  transition: opacity 700ms ease, transform 700ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition-delay: calc(var(--i) * 7ms);
+}
+
+.auswahl-raster.gewaehlt span {
+  opacity: 0.13;
+  transform: scale(0.62);
+}
+
+.auswahl-raster.gewaehlt .eigene {
+  opacity: 1;
+  transform: scale(1.1);
+  box-shadow: 0 0 0 1px rgba(13, 7, 5, 0.3);
+}
+
+/* Augenmaß gegen Messung */
+
+.unterschied {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+}
+
+.unterschied li {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 1.1rem;
+  padding: 1.1rem 0;
+  border-top: 1px solid var(--sand);
+}
+
+.unterschied p {
+  margin: 0;
+  line-height: 1.35;
+}
+
+.unterschied .seite {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-size: 0.8rem;
+  font-weight: 600;
   color: var(--text-leise);
 }
 
-.zone-beschriftung {
-  margin: 0.4rem 0 0;
-  font-size: 0.74rem;
+.unterschied li:not(:first-child) .seite {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.nach-blick {
+  color: var(--text-leise);
+}
+
+.nach-messung strong {
+  display: block;
+  font-family: var(--serif);
+  font-weight: 500;
+  font-size: 2.9rem;
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+}
+
+/* Weiter im Farbpass */
+
+.weiter {
+  margin: 2.2rem 0;
+}
+
+.weiter-liste {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  grid-auto-flow: column;
+  gap: 0.7rem;
+  margin: 1rem 0 0;
+  padding: 0;
+}
+
+.weiter-knopf {
+  display: grid;
+  gap: 0.55rem;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+
+.weiter-bild {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: var(--rund-mittel);
+  background: var(--espresso);
+}
+
+.weiter-bild img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.weiter-bild.frei {
+  background: var(--sand);
+}
+
+.weiter-bild.frei img {
+  height: auto;
+  padding: 0.6rem;
+}
+
+.weiter-bild.film::after {
+  content: "";
+  position: absolute;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background: var(--weiss);
+  clip-path: path(evenodd, "M0 24a24 24 0 1 0 48 0a24 24 0 1 0-48 0zM19 15v18l15-9z");
+}
+
+.weiter-titel {
+  font-family: var(--serif);
+  font-size: 1.1rem;
+  line-height: 1.2;
+}
+
+/* Enthüllung: Phasen und Vorhang */
+
+.premiere .auswahl-raster {
+  width: min(100%, 24rem);
+}
+
+.premiere .auswahl-raster .eigene {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.55);
+}
+
+.premiere[data-phase="messen"] .auswahl-raster,
+.premiere[data-phase="vergleichen"] .premiere-zonen {
+  display: none;
+}
+
+.premiere[data-phase="vergleichen"] .auswahl-raster {
+  animation: erscheinen 600ms ease both;
+}
+
+.premiere.auf {
+  clip-path: inset(0 0 100% 0);
+  transition: clip-path 900ms cubic-bezier(0.7, 0, 0.2, 1);
+}
+
+.premiere.auf::backdrop {
+  background: transparent;
+}
+
+@media (min-width: 60rem) {
+  .farbtuch {
+    grid-template: "titel bild" auto "fuss bild" 1fr / minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    min-height: 0;
+    column-gap: 4rem;
+    padding: 4rem max(2rem, calc(50vw - 32rem)) 0;
+    text-align: left;
+  }
+
+  .tuch-bild {
+    align-self: end;
+    width: min(100%, 27rem);
+    margin: 0;
+  }
+
+  .tuch-fuss {
+    padding-bottom: 3rem;
+  }
+
+  .tuch-wahl {
+    flex-wrap: wrap;
+    margin-inline: -0.4rem;
+    padding-inline: 0.4rem;
+  }
+
+  .tuch-wahl::before,
+  .tuch-wahl::after {
+    display: none;
+  }
 }
 
 /* Keine Jahreszeit */
@@ -2829,12 +3005,6 @@ body.app-modus main {
 .tausch-liste:empty,
 .punkte-liste:empty {
   display: none;
-}
-
-.zone-text.etikett {
-  padding: 0.15rem 0.7rem;
-  font-size: 0.72rem;
-  line-height: 1.35;
 }
 
 .punkte-liste li {
