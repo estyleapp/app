@@ -28,7 +28,18 @@ import {
 } from "./logik.js";
 import { FarbScanner } from "./scanner.js";
 import { richteStartEin } from "./start.js";
-import { bildfolge, lichtHinweis, ohneFarblicht, packe, profiMetadaten, profiUrteil } from "./profi.js";
+import {
+  bildfolge,
+  eingebrochen,
+  helligkeit as gesichtslicht,
+  lichtHinweis,
+  ohneFarblicht,
+  packe,
+  profiMetadaten,
+  profiUrteil,
+  ruhigesLicht,
+  sperreVerstellt,
+} from "./profi.js";
 import {
   alsPng,
   auswahl,
@@ -36,6 +47,7 @@ import {
   einstellungen,
   entsperre,
   fähigkeiten,
+  löseBelichtung,
   mittelwerte,
   sperre,
   starteKamera,
@@ -61,7 +73,7 @@ const svgNamensraum = () => document.querySelector(".tab svg").namespaceURI;
 const ABFRAGE_MS = 2500;
 const MAX_MELDUNGEN = 6;
 const ART = Object.freeze({ video: "Video", profi: "Lichtfoto" });
-const PROFI_EINREGELN_MS = 1500; // Kamera regelt nach dem Start Belichtung und Weißabgleich ein
+const PROFI_RUHE_MS = 4000; // so lange wartet das Lichtfoto höchstens, bis die Kamera eingeregelt ist
 const PROFI_COUNTDOWN = 3;
 const VORHANG_MS = 900; // so lange öffnet sich die Enthüllung (app.css, .premiere.auf)
 const PREMIERE = "estyle-premiere"; // zuletzt enthüllter Farbpass, damit die Enthüllung einmal läuft
@@ -1269,8 +1281,70 @@ async function greifeProfi(rolle, licht, beginn) {
   };
 }
 
+// Misst laufend die Helligkeit im Gesicht. ruhig() wartet, bis sie sich nicht mehr ändert.
+function lichtmesser() {
+  const video = $("profi-video");
+  const verlauf = [];
+  const takt = setInterval(() => {
+    if (!video.videoWidth) return;
+    const { gesicht } = mittelwerte(video, video.videoWidth, video.videoHeight);
+    if (gesicht) verlauf.push({ zeit: performance.now(), wert: gesichtslicht(gesicht) });
+  }, 100);
+  return {
+    async ruhig() {
+      const ende = performance.now() + PROFI_RUHE_MS;
+      let wert = ruhigesLicht(verlauf, performance.now());
+      while (wert === null && performance.now() < ende) {
+        await warte(100);
+        wert = ruhigesLicht(verlauf, performance.now());
+      }
+      clearInterval(takt);
+      return wert ?? verlauf.at(-1)?.wert ?? null;
+    },
+  };
+}
+
+/** Kamera sperren und nachsehen, ob das Bild dabei hell genug bleibt. Sonst regelt die Belichtung weiter. */
+async function sperreMitProbe(live, belichtung) {
+  const gesperrt = await sperre(profi.spur, { belichtung });
+  let licht = await lichtmesser().ruhig();
+  if (gesperrt.belichtung === "gesperrt" && sperreVerstellt(licht, live)) {
+    await löseBelichtung(profi.spur);
+    gesperrt.belichtung = "fehlgeschlagen";
+    licht = await lichtmesser().ruhig();
+  }
+  return { gesperrt, licht };
+}
+
+/** Eine Bildfolge. Mit „live" bricht sie nach dem ersten Bild ab, wenn es viel zu dunkel ist: dann null. */
+async function nimmFolge(folge, live) {
+  const blitz = $("profi-blitz");
+  const bilder = [];
+  blitz.style.setProperty("--blitz", folge[0].licht);
+  blitz.hidden = false;
+  const beginn = performance.now();
+  for (const phase of folge) {
+    blitz.style.setProperty("--blitz", phase.licht);
+    const anfang = performance.now();
+    for (const schritt of phase.bilder) {
+      await warte(Math.max(0, anfang + schritt.nach - performance.now()));
+      const b = await greifeProfi(schritt.rolle, phase.licht, beginn);
+      bilder.push(b);
+      const erstes = live && bilder.length === 1 ? mittelwerte(b.leinwand, b.breite, b.hoehe).gesicht : null;
+      if (erstes && eingebrochen(gesichtslicht(erstes), live)) {
+        blitz.hidden = true;
+        return null;
+      }
+    }
+    await warte(Math.max(0, anfang + phase.ms - performance.now()));
+  }
+  blitz.hidden = true;
+  return bilder;
+}
+
 // Bildfolge wie in der Aufnahme-App: Umgebung bei schwarzem Display, zweimal weißes Display,
-// auf Wunsch Rot, Grün und Blau mit Umgebungsbild davor, zuletzt wieder Umgebung.
+// auf Wunsch Rot, Grün und Blau mit Umgebungsbild davor, zuletzt wieder Umgebung. Ist das erste
+// Bild viel zu dunkel, regelt die Kamera noch: dann einmal von vorn, ohne gesperrte Belichtung.
 async function nimmProfiAuf() {
   if (profi.läuft || !profi.spur) return;
   profi.läuft = true;
@@ -1288,25 +1362,17 @@ async function nimmProfiAuf() {
     wachhalten = null;
   }
   try {
+    const messer = lichtmesser();
     await zähleHerunter();
-    await warte(Math.max(0, PROFI_EINREGELN_MS - ($("profi-video").currentTime || 0) * 1000));
+    const live = await messer.ruhig();
     const fähig = auswahl(fähigkeiten(profi.spur));
     const vorher = auswahl(einstellungen(profi.spur));
-    const gesperrt = await sperre(profi.spur);
-    const bilder = [];
-    blitz.style.setProperty("--blitz", folge[0].licht);
-    blitz.hidden = false;
-    const beginn = performance.now();
-    for (const phase of folge) {
-      blitz.style.setProperty("--blitz", phase.licht);
-      const anfang = performance.now();
-      for (const schritt of phase.bilder) {
-        await warte(Math.max(0, anfang + schritt.nach - performance.now()));
-        bilder.push(await greifeProfi(schritt.rolle, phase.licht, beginn));
-      }
-      await warte(Math.max(0, anfang + phase.ms - performance.now()));
+    let { gesperrt, licht } = await sperreMitProbe(live, true);
+    let bilder = await nimmFolge(folge, licht);
+    if (!bilder) {
+      ({ gesperrt } = await sperreMitProbe(live, false));
+      bilder = await nimmFolge(folge, null);
     }
-    blitz.hidden = true;
     await entsperre(profi.spur);
     // erst nach der Folge messen, damit die Bilder auf langsamen Geräten nicht auseinanderliegen
     for (const b of bilder) {

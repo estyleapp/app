@@ -64,6 +64,32 @@ export function lichtHinweis(gesicht) {
   return { text: "Licht passt", gut: true };
 }
 
+// Wann ist die Kamera eingeregelt? Die Helligkeit im Gesicht bleibt über das Fenster fast gleich.
+const RUHE = Object.freeze({ fenster_ms: 700, spanne_ms: 500, anteil: 0.08, mindestens: 4 });
+// Ab dieser Abweichung vom Livebild stimmt die gesperrte Belichtung nicht
+const ABWEICHUNG = Object.freeze({ dunkler: 0.8, heller: 1.25 });
+// Bei schwarzem Display darf es dunkler werden, aber nicht um mehr als etwa eine Blende
+const EINBRUCH = 0.7;
+
+/** verlauf: [{ zeit, wert }] mit Helligkeiten 0–255. Mittlere Helligkeit, sobald sie ruhig ist, sonst null. */
+export function ruhigesLicht(verlauf, jetzt) {
+  const fenster = verlauf.filter((m) => m.zeit >= jetzt - RUHE.fenster_ms);
+  if (fenster.length < 4 || fenster.at(-1).zeit - fenster[0].zeit < RUHE.spanne_ms) return null;
+  const werte = fenster.map((m) => m.wert);
+  const mitte = mittel(werte);
+  return Math.max(...werte) - Math.min(...werte) <= Math.max(RUHE.mindestens, RUHE.anteil * mitte) ? mitte : null;
+}
+
+/** Hat die Sperre die Belichtung verstellt? */
+export function sperreVerstellt(danach, live) {
+  return Boolean(live) && danach !== null && (danach < ABWEICHUNG.dunkler * live || danach > ABWEICHUNG.heller * live);
+}
+
+/** Ist das erste Bild bei schwarzem Display viel dunkler als das Livebild davor? */
+export function eingebrochen(erstes, live) {
+  return Boolean(live) && erstes < EINBRUCH * live;
+}
+
 function mittel(werte) {
   return werte.length ? werte.reduce((a, b) => a + b, 0) / werte.length : 0;
 }

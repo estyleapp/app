@@ -59,9 +59,8 @@ async function versuche(spur, feld, wert, extra) {
 const KELVIN = 6500;
 const TAGESLICHT = [5000, 7500];
 
-export async function sperre(spur) {
+export async function sperre(spur, { belichtung = true } = {}) {
   const cap = fähigkeiten(spur);
-  const jetzt = einstellungen(spur);
   const ergebnis = { weissabgleich: "nicht_unterstuetzt", weissabgleich_kelvin: null, belichtung: "nicht_unterstuetzt" };
   if (Array.isArray(cap.whiteBalanceMode) && cap.whiteBalanceMode.includes("manual")) {
     const ct = cap.colorTemperature;
@@ -82,12 +81,31 @@ export async function sperre(spur) {
     }
   }
   if (Array.isArray(cap.exposureMode) && cap.exposureMode.includes("manual")) {
+    if (!belichtung) {
+      await löseBelichtung(spur);
+      ergebnis.belichtung = "fehlgeschlagen";
+      return ergebnis;
+    }
+    // Chrome merkt sich die Werte vom Kamerastart und frischt sie erst nach applyConstraints auf
+    if (ergebnis.weissabgleich === "nicht_unterstuetzt") await löseBelichtung(spur);
+    const jetzt = einstellungen(spur);
     const extra = {};
     if (cap.exposureTime && jetzt.exposureTime) extra.exposureTime = jetzt.exposureTime;
     if (cap.iso && jetzt.iso) extra.iso = jetzt.iso;
     ergebnis.belichtung = await versuche(spur, "exposureMode", "manual", extra);
   }
   return ergebnis;
+}
+
+/** Nur die Belichtung wieder freigeben, der Weißabgleich bleibt fest. */
+export async function löseBelichtung(spur) {
+  const cap = fähigkeiten(spur);
+  if (!Array.isArray(cap.exposureMode) || !cap.exposureMode.includes("continuous")) return;
+  try {
+    await spur.applyConstraints({ advanced: [{ exposureMode: "continuous" }] });
+  } catch {
+    // bleibt gesperrt; die Prüfung des ersten Bildes fängt das ab
+  }
 }
 
 export async function entsperre(spur) {
