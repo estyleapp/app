@@ -64,6 +64,10 @@ python3 worker.py
 
 Use `python3 worker.py --help` for options, or `python3 worker.py --once` to process at most one job. A missing R2 input is logged with its bucket and key; check the account, bucket, jurisdiction, and whether the input has expired (the lifecycle rule deletes inputs after two days). A failed job is marked `error`; resubmit it through the app if its inputs are gone.
 
+While a job is processing, the worker logs download, analysis, and upload stages and a status message every 30 seconds. The periodic message indicates that processing has not finished, not a percentage or a guarantee of progress.
+
+If polling Supabase fails due to a connection error, timeout, or HTTP 5xx response, the worker logs the error and retries after `POLL_SECONDS` (15 seconds by default), including with `--once`. Other HTTP errors and certificate verification failures still stop the worker. This retry applies to queue polling, not to job processing or status updates.
+
 `data.json` is what the PWA draws. `home-worker/data.example.json` is the shape: `status` is `entwurf` or `retake`, and every image path is relative to that folder (`portrait.webp`, `karussell/01_beispiel.webp`, `film.mp4`, and the paths inside `zusammenfassung`). A retake needs no gallery, only `gruende`.
 
 The worker uploads that folder to `results/<job_id>/`, stores the file list in `result_manifest`, sets `status` to `done`, and deletes `inputs/<job_id>/`. `ESTYLE_MAIL_CMD`, when set, is called as `<command> <email> <job_id>` after that.
