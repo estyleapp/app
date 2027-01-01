@@ -61,9 +61,32 @@ function exklusiv(arbeit) {
   return lauf;
 }
 
-function idb() {
-  if (!("indexedDB" in window)) return Promise.reject(new ApiFehler(0, text("allgemein")));
-  if (datenbank) return Promise.resolve(datenbank);
+// Safari lässt Anfragen an IndexedDB manchmal ohne Antwort liegen.
+const SPEICHER_FRIST_MS = 6000;
+const OEFFNEN_FRIST_MS = 2000;
+
+function mitFrist(arbeit, ms = SPEICHER_FRIST_MS) {
+  let wecker;
+  const frist = new Promise((_, nein) => {
+    wecker = setTimeout(() => nein(new ApiFehler(0, text("speicherStumm"))), ms);
+  });
+  return Promise.race([arbeit, frist]).finally(() => clearTimeout(wecker));
+}
+
+/** Bleibt das erste Öffnen ohne Antwort, hilft meist ein zweites. Danach melden statt ewig warten. */
+async function idb() {
+  if (!("indexedDB" in window)) throw new ApiFehler(0, text("allgemein"));
+  if (datenbank) return datenbank;
+  const erstes = oeffneDatenbank();
+  try {
+    return await mitFrist(erstes, OEFFNEN_FRIST_MS);
+  } catch {
+    const zweites = oeffneDatenbank();
+    return mitFrist(Promise.race([zweites, erstes.catch(() => zweites)]), OEFFNEN_FRIST_MS);
+  }
+}
+
+function oeffneDatenbank() {
   return new Promise((ok, nein) => {
     const auf = indexedDB.open("estyle", 1);
     auf.onupgradeneeded = () => {
@@ -75,6 +98,10 @@ function idb() {
     auf.onsuccess = () => {
       datenbank = auf.result;
       datenbank.onclose = () => {
+        datenbank = null;
+      };
+      datenbank.onversionchange = () => {
+        auf.result.close();
         datenbank = null;
       };
       ok(datenbank);
@@ -157,7 +184,7 @@ async function speichereErgebnis(jobId, ergebnis) {
   });
 }
 
-async function loescheAlles() {
+async function leereSpeicher() {
   const bank = await idb();
   await new Promise((ok, nein) => {
     const tx = bank.transaction(["entwurf", "blobs", "ergebnisse"], "readwrite");
@@ -172,6 +199,33 @@ async function loescheAlles() {
     const namen = await caches.keys();
     await Promise.all(namen.filter((name) => name.startsWith("estyle-ergebnis-")).map((name) => caches.delete(name)));
   }
+}
+
+function entferneDatenbank() {
+  datenbank?.close();
+  datenbank = null;
+  return new Promise((ok) => {
+    const weg = indexedDB.deleteDatabase("estyle");
+    weg.onsuccess = weg.onerror = weg.onblocked = () => ok();
+  });
+}
+
+/** Alles leeren, dann `danach`. Ist die Datenbank defekt oder stumm, wird sie dabei neu angelegt. */
+async function beginneLeer(danach = async () => {}) {
+  const arbeit = async () => {
+    await leereSpeicher();
+    await danach();
+  };
+  try {
+    await mitFrist(arbeit());
+  } catch {
+    await mitFrist(entferneDatenbank());
+    await mitFrist(arbeit());
+  }
+}
+
+async function loescheAlles() {
+  await beginneLeer();
   vergissMappe();
 }
 
@@ -375,14 +429,17 @@ async function workerJson(pfad, daten) {
 const PUT_PAUSEN_MS = [1000, 4000];
 const PUT_STILLSTAND_MS = 60_000;
 
-async function sendeSicher(url, blob, typ, gesendet) {
+let upload = null; // AbortController des laufenden Hochladens
+
+async function sendeSicher(url, blob, typ, gesendet, signal) {
   for (let versuch = 0; ; versuch += 1) {
     try {
-      return await sendePut(url, blob, typ, gesendet);
+      return await sendePut(url, blob, typ, gesendet, signal);
     } catch (fehler) {
       const netz = fehler.status === 0 || fehler.status >= 500;
-      if (!netz || versuch >= PUT_PAUSEN_MS.length) throw fehler;
+      if (signal.aborted || !netz || versuch >= PUT_PAUSEN_MS.length) throw fehler;
       await new Promise((weiter) => setTimeout(weiter, PUT_PAUSEN_MS[versuch]));
+      if (signal.aborted) throw fehler;
     }
   }
 }
@@ -396,7 +453,7 @@ async function wachhalten() {
   }
 }
 
-function sendePut(url, blob, typ, gesendet) {
+function sendePut(url, blob, typ, gesendet, signal) {
   return new Promise((ok, nein) => {
     const xhr = new XMLHttpRequest();
     let wache = null;
@@ -405,6 +462,7 @@ function sendePut(url, blob, typ, gesendet) {
       wache = setTimeout(() => xhr.abort(), PUT_STILLSTAND_MS);
     };
     const abgerissen = () => nein(new ApiFehler(0, text(navigator.onLine ? "abgerissen" : "offline")));
+    signal.addEventListener("abort", () => xhr.abort(), { once: true });
     xhr.open("PUT", url);
     xhr.setRequestHeader("Content-Type", typ);
     xhr.upload.addEventListener("progress", (e) => {
@@ -560,7 +618,9 @@ async function farbpassInnen(mappe, fortschritt = () => {}) {
     return zuMappe(entwurf, bisher);
   }
   const dateien = [];
-  const wach = await wachhalten();
+  const wach = wachhalten(); // nicht darauf warten: manche Handys antworten nie
+  upload = new AbortController();
+  const { signal } = upload;
   try {
     for (let index = 0; index < entwurf.aufnahmen.length; index += 1) {
       const aufnahme = entwurf.aufnahmen[index];
@@ -585,7 +645,7 @@ async function farbpassInnen(mappe, fortschritt = () => {}) {
     let fertig = 0;
     for (let index = 0; index < dateien.length; index += 1) {
       const { blob, content_type: typ, size } = dateien[index];
-      await sendeSicher(uploads[index].url, blob, typ, (bytes) => fortschritt((fertig + bytes) / gesamt));
+      await sendeSicher(uploads[index].url, blob, typ, (bytes) => fortschritt((fertig + bytes) / gesamt), signal);
       fertig += size;
       fortschritt(fertig / gesamt);
     }
@@ -609,7 +669,8 @@ async function farbpassInnen(mappe, fortschritt = () => {}) {
     await speichereEntwurf(frisch);
     throw fehler instanceof ApiFehler ? fehler : new ApiFehler(0, frisch.meldung);
   } finally {
-    wach?.release().catch(() => {});
+    upload = null;
+    wach.then((sperre) => sperre?.release()).catch(() => {});
   }
 }
 
@@ -698,6 +759,7 @@ export function merkeEmail(mappe, wert) {
 }
 
 export const api = {
+  meldung: meldungZu,
   status: () => ({
     grenzen: {
       max_aufnahmen: GRENZEN.max_aufnahmen,
@@ -708,11 +770,11 @@ export const api = {
     },
   }),
   einwilligung: () => ({ fassung: EINWILLIGUNG.fassung, absaetze: [...EINWILLIGUNG.absaetze] }),
-  anlegen: (kundin, fassung) =>
-    exklusiv(async () => {
+  anlegen: (kundin, fassung) => {
+    upload?.abort(); // sonst wartet das Anlegen, bis das Hochladen durch ist
+    const arbeit = exklusiv(async () => {
       const name = kundin ? String(kundin).trim() : "";
       if (name.length > 40) throw new ApiFehler(0, "Bitte gib einen Namen mit höchstens 40 Zeichen an.");
-      await loescheAlles();
       const entwurf = {
         id: crypto.randomUUID(),
         zugang: zufall(),
@@ -727,11 +789,16 @@ export const api = {
         ergebnisJobId: null,
         ergebnisAufnahmen: [],
       };
-      await speichereEntwurf(entwurf);
+      await beginneLeer(() => speichereEntwurf(entwurf));
       return { mappe: zuMappe(entwurf, null), zugang: entwurf.zugang };
-    }),
+    });
+    return mitFrist(arbeit, SPEICHER_FRIST_MS * 4);
+  },
   mappe: (mappe) => exklusiv(() => mappeInnen(mappe)),
-  loeschen: () => exklusiv(() => loescheAlles()),
+  loeschen: () => {
+    upload?.abort();
+    return exklusiv(() => loescheAlles());
+  },
   farbpass: (mappe, fortschritt) => exklusiv(async () => ({ mappe: await farbpassInnen(mappe, fortschritt) })),
   aufnahmeEntfernen: (mappe, aufnahmeId) =>
     exklusiv(async () => {

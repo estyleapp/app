@@ -253,11 +253,12 @@ async function legeMappeAn(ereignis) {
   const fehler = $("einwilligung-fehler");
   const knopf = $("anlegen");
   if (!$("zustimmung").checked || !zustand.fassung) {
-    fehler.textContent = "Bitte bestätige die Einwilligung.";
+    fehler.textContent = "Bitte setz zuerst den Haken bei der Einwilligung.";
     fehler.hidden = false;
     return;
   }
   knopf.disabled = true;
+  knopf.textContent = "Wird angelegt …";
   fehler.hidden = true;
   try {
     const antwort = await api.anlegen($("name").value.trim() || null, zustand.fassung);
@@ -269,9 +270,12 @@ async function legeMappeAn(ereignis) {
     render();
     wähleTab("aufnahmen");
   } catch (f) {
-    fehler.textContent = f.message;
+    // Der technische Name hilft, wenn jemand die Meldung weitergibt.
+    fehler.textContent = f instanceof ApiFehler ? f.message : `${api.meldung(f)} (${f?.name || "Fehler"})`;
     fehler.hidden = false;
+  } finally {
     knopf.disabled = false;
+    knopf.textContent = "Mappe anlegen";
   }
 }
 
@@ -1900,8 +1904,8 @@ async function starteNeu() {
 function verbindeOberfläche() {
   for (const id of ["beginnen", "beginnen-unten"]) $(id).addEventListener("click", zeigeEinwilligung);
   $("abbrechen").addEventListener("click", () => zeige("start", "start-titel"));
-  $("zustimmung").addEventListener("change", (e) => {
-    $("anlegen").disabled = !e.target.checked;
+  $("zustimmung").addEventListener("change", () => {
+    $("einwilligung-fehler").hidden = true;
   });
   $("einwilligung-formular").addEventListener("submit", legeMappeAn);
   for (const id of ["email", "email-aufnahmen"]) {
